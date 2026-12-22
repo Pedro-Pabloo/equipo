@@ -69,6 +69,9 @@
   .vista { overflow-y: auto; padding: 18px 22px 60px; min-height: 0; }
   .vista-barra { display: flex; justify-content: space-between; align-items: center; gap: 10px; max-width: 1180px; margin: 0 auto 12px; font-size: 13px; color: var(--muted); }
   .pg-wrap { max-width: 1180px; margin: 0 auto 22px; }
+  body.modo-cliente .nota { display: none; }
+  .toggle-cliente { border: 1px solid #cdd7dc; background: #fff; border-radius: 99px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--navy); }
+  .toggle-cliente.on { background: var(--navy); color: #fff; border-color: var(--navy); }
   .nota { background: var(--warn-bg); border: 1px solid #f0d9a6; border-radius: 12px; padding: 9px 12px; margin-bottom: 8px; font-size: 13.5px; color: #4d3a10; }
   .nota b { color: #6b4a00; }
   .nota ul { margin: 4px 0 0; padding-left: 18px; }
@@ -219,7 +222,7 @@ const E = {
   sec: { ia: true, hosp: true, amb: true, urg: true, ges: true, ben: true },
   firma: localStorage.getItem(K_FIRMA) || "",
   ia: null, iaCargando: false, iaError: "",
-  guardado: "",
+  guardado: "", modoCliente: false,
 };
 
 // ======================================================================
@@ -458,7 +461,7 @@ function renderVista() {
     return;
   }
   const html = [];
-  html.push(`<div class="vista-barra"><span>Vista previa · se actualiza mientras escribes</span><span>${k.opciones.length} ${plural(k.opciones.length, "plan", "planes")} · ${k.nBen} ${plural(k.nBen, "beneficiario", "beneficiarios")}</span></div>`);
+  html.push(`<div class="vista-barra"><span>Vista previa del PDF del cliente · las notas amarillas son solo para ti y no salen en el PDF</span><span style="display:flex;gap:10px;align-items:center">${k.opciones.length} ${plural(k.opciones.length, "plan", "planes")} · ${k.nBen} ${plural(k.nBen, "beneficiario", "beneficiarios")} <button class="toggle-cliente ${E.modoCliente ? "on" : ""}" id="modoCliente" title="Oculta tus notas si vas a compartir pantalla con el cliente">${E.modoCliente ? "Mostrar mis notas" : "Compartir pantalla: ocultar notas"}</button></span></div>`);
   html.push(paginaResumen(k));
   if (E.sec.ia && E.ia) html.push(paginaIA(k));
   if (E.sec.hosp) html.push(paginaCobertura(k, "hospitalaria", "Cobertura hospitalaria", "Cirugías y hospitalizaciones por clínica"));
@@ -467,6 +470,7 @@ function renderVista() {
   if (E.sec.ges) html.push(paginaGES(k));
   if (E.sec.ben) html.push(paginaBeneficios(k));
   vista.innerHTML = html.join("");
+  const t = $("#modoCliente"); if (t) t.onclick = () => { E.modoCliente = !E.modoCliente; document.body.classList.toggle("modo-cliente", E.modoCliente); renderVista(); };
   escalar();
 }
 
@@ -518,10 +522,10 @@ function paginaIA(k) {
   const ia = E.ia; const reco = recomendadoId();
   const o = k.opciones.find((x) => x.pl.id === reco);
   const contenido = `
-    <div class="p-titulo">${esc(ia.titulo || "Lo que más te conviene")}</div>
-    <div class="p-sub">Pensado para ${esc(E.nombre || "ti")}${E.preferidas.size ? " y las clínicas que prefieres" : ""}</div>
+    <div class="p-titulo">${esc(ia.titulo || "Tu plan recomendado")}</div>
+    <div class="p-sub">Según lo que conversamos${E.preferidas.size ? " y las clínicas que prefieres" : ""}</div>
     <div class="ia-dest">${(ia.destacados || []).slice(0, 4).map((d) => `<div class="card"><div class="k">${esc(d.titulo)}</div><div class="d">${esc(d.texto)}</div></div>`).join("")}</div>
-    ${o ? `<div class="reco-box"><div class="rt">Nuestra recomendación: ${esc(o.pl.nombre_corto)} · ${pesos(o.pago)} al mes</div>${ul((ia.recomendado.razones || []).map(esc))}</div>` : ""}`;
+    ${o ? `<div class="reco-box"><div class="rt">Te recomiendo ${esc(o.pl.nombre_corto)} · ${pesos(o.pago)} al mes</div>${ul((ia.recomendado.razones || []).map(esc))}</div>` : ""}`;
   const nota = ul([...(ia.guion || []).map((t) => `"${esc(t)}"`), ...(ia.preguntas || []).map((t) => `Pregunta: <i>${esc(t)}</i>`), ...(ia.pendientes || []).map((t) => `<b>Confirmar:</b> ${esc(t)}`)]);
   return pagina(contenido, nota);
 }
