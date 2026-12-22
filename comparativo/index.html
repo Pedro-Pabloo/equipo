@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Comparativo de salud · Equipo Carolina García</title>
+<script>if (location.protocol === "http:" && location.hostname !== "localhost") location.replace("https://" + location.host + location.pathname + location.search + location.hash);</script>
+<style>
+  :root {
+    --teal: #0f7c80; --teal-dark: #0b5f63; --navy: #12303d; --text: #1d2b33; --muted: #5d6b73;
+    --panel: #e6eef1; --panel-2: #f2f6f8; --line: #dde5e9; --bg: #eef2f4; --warn: #b26b00; --warn-bg: #fff4dc;
+    --c1: #97a7b1; --c2: #3f8dab; --c3: #1d5776; --c4: #4e8f71;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--text); background: var(--bg); }
+  button, input, select, textarea { font: inherit; }
+
+  /* ---------- App ---------- */
+  .app { display: grid; grid-template-columns: 410px 1fr; height: 100vh; }
+  .lado { background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .lado-cab { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+  .lado-cab h1 { font-size: 17px; margin: 0; color: var(--navy); }
+  .lado-cab .sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; display: flex; justify-content: space-between; gap: 8px; }
+  .lado-cab a { color: var(--teal); text-decoration: none; }
+  .lado-cuerpo { flex: 1; overflow-y: auto; padding: 12px 16px 20px; }
+  .lado-pie { border-top: 1px solid var(--line); padding: 10px 16px; display: grid; gap: 8px; }
+  fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 12px; margin: 0 0 12px; }
+  legend { font-weight: 700; color: var(--navy); font-size: 13.5px; padding: 0 4px; }
+  label { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; font-weight: 600; color: #34444d; }
+  label .hint { font-weight: 400; color: var(--muted); }
+  input[type=text], input[type=number], input[type=search], select, textarea {
+    border: 1px solid #cdd7dc; border-radius: 8px; padding: 7px 9px; font-size: 14px; background: #fff; color: var(--text); width: 100%;
+  }
+  textarea { resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid #9fd0d2; border-color: var(--teal); }
+  .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .fila3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .mt { margin-top: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip { border: 1px solid #cdd7dc; background: #fff; border-radius: 99px; padding: 4px 10px; font-size: 12.5px; cursor: pointer; }
+  .chip.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .plan-op { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 6px 4px; border-bottom: 1px dashed var(--line); font-size: 13px; cursor: pointer; }
+  .plan-op:last-child { border-bottom: 0; }
+  .plan-op small { color: var(--muted); display: block; }
+  .plan-op .precio { font-weight: 700; color: var(--navy); text-align: right; white-space: nowrap; }
+  .carga { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 6px; }
+  .btn { border: 0; border-radius: 10px; padding: 9px 12px; font-weight: 700; cursor: pointer; font-size: 14px; }
+  .btn-pri { background: var(--teal); color: #fff; }
+  .btn-pri:hover { background: var(--teal-dark); }
+  .btn-sec { background: var(--panel); color: var(--navy); }
+  .btn-ia { background: linear-gradient(90deg, #12303d, #0f7c80); color: #fff; }
+  .btn-chico { padding: 5px 9px; font-size: 12.5px; border-radius: 8px; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .link { background: none; border: 0; color: var(--teal); cursor: pointer; padding: 0; font-size: 12.5px; font-weight: 600; }
+  .check { flex-direction: row; align-items: center; gap: 6px; font-weight: 500; font-size: 13px; }
+  .secciones { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  .aviso { background: var(--warn-bg); color: #6b4a00; border-radius: 10px; padding: 8px 10px; font-size: 12.5px; margin-top: 8px; }
+  .error { background: #fdeceb; color: #9c2b23; border-radius: 10px; padding: 8px 10px; font-size: 13px; margin-top: 8px; }
+  .ok { background: #e5f5ec; color: #17643f; border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+  .lista-clientes { max-height: 180px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; }
+  .lista-clientes button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: #fff; padding: 6px 9px; font-size: 13px; cursor: pointer; }
+  .lista-clientes button:hover { background: var(--panel-2); }
+  .lista-clientes small { color: var(--muted); }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.5); border-top-color: #fff; border-radius: 50%; animation: g .8s linear infinite; vertical-align: -2px; }
+  @keyframes g { to { transform: rotate(360deg); } }
+
+  .vista { overflow-y: auto; padding: 18px 22px 60px; min-height: 0; }
+  .vista-barra { display: flex; justify-content: space-between; align-items: center; gap: 10px; max-width: 1180px; margin: 0 auto 12px; font-size: 13px; color: var(--muted); }
+  .pg-wrap { max-width: 1180px; margin: 0 auto 22px; }
+  .nota { background: var(--warn-bg); border: 1px solid #f0d9a6; border-radius: 12px; padding: 9px 12px; margin-bottom: 8px; font-size: 13.5px; color: #4d3a10; }
+  .nota b { color: #6b4a00; }
+  .nota ul { margin: 4px 0 0; padding-left: 18px; }
+  .nota li { margin: 2px 0; }
+  .lienzo { width: 100%; overflow: hidden; border-radius: 6px; box-shadow: 0 6px 24px rgba(18, 48, 61, .12); background: #fff; }
+
+  .centro-msg { max-width: 520px; margin: 18vh auto; background: #fff; border-radius: 16px; padding: 28px; box-shadow: 0 6px 24px rgba(18,48,61,.12); }
+  .centro-msg h2 { margin-top: 0; color: var(--navy); }
+
+  /* ---------- Páginas del PDF (A4 apaisado a 96 dpi: 1123 × 794) ---------- */
+  .pagina { width: 1123px; height: 794px; background: #fbfcfc; position: relative; overflow: hidden; padding: 30px 48px 0; transform-origin: top left; color: #13313c; }
+  .pagina::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 9px; background: var(--teal); }
+  .p-cab { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; letter-spacing: .02em; margin-top: 8px; }
+  .p-cab .marca { color: var(--teal); }
+  .p-cab .fecha { color: #556169; }
+  .p-titulo { font-size: 38px; font-weight: 800; margin: 22px 0 4px; color: #11303b; letter-spacing: -.01em; }
+  .p-sub { color: #5d6970; font-size: 15px; margin-bottom: 18px; }
+  .p-pie { position: absolute; left: 48px; right: 48px; bottom: 18px; border-top: 1px solid #d8e0e4; padding-top: 10px; display: flex; justify-content: space-between; font-size: 13px; color: #5d6970; }
+  .caja { background: var(--panel); border-radius: 10px; padding: 14px 20px; }
+  .renta1 { font-weight: 700; font-size: 18px; color: #1f2f37; }
+  .renta2 { font-weight: 800; font-size: 25px; color: var(--teal); margin-top: 4px; }
+  .tarjetas { display: grid; gap: 14px; margin-top: 22px; }
+  .tarjeta { background: var(--panel); border-radius: 10px; padding: 12px 14px; position: relative; }
+  .tarjeta .t1 { color: var(--teal); font-weight: 800; font-size: 17px; }
+  .tarjeta .t2 { font-weight: 700; font-size: 12.5px; margin-top: 8px; color: #1f2f37; }
+  .tarjeta .t3 { color: #667178; font-size: 12px; margin-top: 2px; }
+  .tarjeta .t4 { font-weight: 800; font-size: 29px; margin-top: 6px; color: #12303d; }
+  .tarjeta .t5 { font-size: 13px; color: #33434b; margin-top: 2px; }
+  .tarjeta.reco { outline: 3px solid var(--teal); background: #dcefef; }
+  .sello { position: absolute; top: -10px; right: 10px; background: var(--teal); color: #fff; font-size: 11px; font-weight: 800; border-radius: 99px; padding: 3px 9px; letter-spacing: .02em; }
+  table.p-tabla { width: 100%; border-collapse: collapse; margin-top: 22px; font-size: 14.5px; }
+  .p-tabla th { background: var(--teal); color: #fff; text-align: left; padding: 11px 14px; font-weight: 700; }
+  .p-tabla th:first-child { border-radius: 8px 0 0 0; }
+  .p-tabla th:last-child { border-radius: 0 8px 0 0; }
+  .p-tabla td { padding: 11px 14px; border-bottom: 3px solid #fbfcfc; }
+  .p-tabla tr:nth-child(odd) td { background: #e6eef1; }
+  .p-tabla td:first-child { font-weight: 700; }
+  .p-nota { color: #4f5b62; font-size: 13.5px; margin-top: 10px; }
+
+  .leyenda { display: flex; gap: 26px; justify-content: flex-end; font-weight: 700; font-size: 13px; margin: 6px 0 8px; }
+  .leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .leyenda i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+  .grupo { background: #dce8ec; border-radius: 8px; font-weight: 800; font-size: 20px; padding: 7px 18px; margin: 10px -10px 6px; color: #12303d; }
+  .barra-fila { display: grid; align-items: center; gap: 0 14px; padding: 5px 0; }
+  .barra-fila .nom { font-weight: 700; font-size: 14.5px; }
+  .barra-fila .nom .estrella { color: var(--teal); }
+  .bar { display: grid; grid-template-columns: 1fr 44px; align-items: center; gap: 6px; }
+  .bar .fondo { height: 22px; background: #e4ebee; border-radius: 5px; overflow: hidden; }
+  .bar .lleno { height: 100%; border-radius: 5px; }
+  .bar .pct { font-weight: 800; font-size: 14.5px; }
+  .barra-fila.pref { background: #eaf6f5; border-radius: 6px; }
+
+  .cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 10px; }
+  .cards2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
+  .card { background: var(--panel); border-radius: 10px; padding: 12px 16px; }
+  .card .k { font-weight: 700; font-size: 15px; color: #1f2f37; }
+  .card .v { font-weight: 800; font-size: 30px; color: var(--teal); margin-top: 4px; }
+  .card .v.oscuro { color: #12303d; }
+  .card .d { font-size: 12.5px; color: #4f5b62; margin-top: 2px; }
+  .h2 { color: var(--teal); font-weight: 800; font-size: 22px; margin: 18px 0 4px; }
+  .card p { margin: 4px 0; font-size: 14.5px; }
+
+  .beneficios { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
+  .ben { background: linear-gradient(90deg, #e2eff0, #f1f6f7); border-radius: 12px; padding: 16px 18px; display: grid; grid-template-columns: 70px 1fr; gap: 14px; align-items: center; min-height: 138px; }
+  .ben .ico { width: 64px; height: 64px; border-radius: 16px; background: #fff; display: grid; place-items: center; font-size: 32px; }
+  .ben .bt { color: var(--teal); font-weight: 800; font-size: 19px; }
+  .ben .bx { font-size: 14px; color: #2f3e46; margin-top: 4px; }
+  .ben.dest { outline: 3px solid var(--teal); }
+
+  .ia-dest { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px; }
+  .ia-dest .card .k { color: var(--teal); font-size: 17px; font-weight: 800; }
+  .ia-dest .card .d { font-size: 14.5px; color: #26363e; margin-top: 4px; }
+  .reco-box { background: #12303d; color: #fff; border-radius: 12px; padding: 16px 20px; margin-top: 16px; }
+  .reco-box .rt { font-weight: 800; font-size: 20px; }
+  .reco-box ul { margin: 8px 0 0; padding-left: 20px; font-size: 15px; }
+  .reco-box li { margin: 3px 0; }
+
+  /* ---------- Impresión ---------- */
+  @page { size: A4 landscape; margin: 0; }
+  @media print {
+    html, body { height: auto; background: #fff; }
+    .lado, .vista-barra, .nota, .no-print { display: none !important; }
+    .app { display: block; height: auto; }
+    .vista { overflow: visible; padding: 0; }
+    .pg-wrap { margin: 0; max-width: none; }
+    .lienzo { box-shadow: none; border-radius: 0; height: auto !important; width: auto; overflow: visible; }
+    .pagina { transform: none !important; width: 297mm; height: 210mm; page-break-after: always; break-after: page; }
+    .pg-wrap:last-child .pagina { page-break-after: auto; break-after: auto; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+  @media (max-width: 900px) { .app { grid-template-columns: 1fr; height: auto; } .lado { max-height: none; } }
+</style>
+</head>
+<body>
+<div id="raiz"></div>
+<script>
+"use strict";
+// ======================================================================
+// Configuración
+// ======================================================================
+const URL_FN = "https://bhwnpeqsaqkzncyczcdn.supabase.co/functions/v1/comparativo";
+const K_SESION = "bot-ayuda:sesion";
+const K_FIRMA = "comparativo:firma";
+const MAX_PLANES = 4;
+const COLORES = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];
+
+// Tabla Única de Factores (Circular IF/343, Superintendencia de Salud)
+const TRAMOS = [ [0, 20, 0.6, 0.6], [20, 25, 0.9, 0.7], [25, 35, 1.0, 0.7], [35, 45, 1.3, 0.9], [45, 55, 1.4, 1.0], [55, 65, 2.0, 1.4], [65, 200, 2.4, 2.2] ];
+const factor = (edad, esCarga) => { const t = TRAMOS.find(([a, b]) => edad >= a && edad < b) || TRAMOS[TRAMOS.length - 1]; return esCarga ? t[3] : t[2]; };
+
+const ICONOS = ["🦷", "📱", "🩺", "🧪", "🏥", "💊", "❤️", "⭐"];
+const MESES = ["ENERO","FEBRERO","MARZO","ABRIL","MAYO","JUNIO","JULIO","AGOSTO","SEPTIEMBRE","OCTUBRE","NOVIEMBRE","DICIEMBRE"];
+
+// ======================================================================
+// Utilidades
+// ======================================================================
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pesos = (n) => "$" + Math.round(n).toLocaleString("es-CL");
+const uf = (n, d = 3) => Number(n).toLocaleString("es-CL", { minimumFractionDigits: d, maximumFractionDigits: d });
+const numero = (t) => { const d = String(t ?? "").replace(/[^\d]/g, ""); return d ? Number(d) : 0; };
+const sinTildes = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const plural = (n, a, b) => (n === 1 ? a : b);
+
+function sesion() { try { return JSON.parse(localStorage.getItem(K_SESION) || "null"); } catch (_) { return null; } }
+
+async function llamar(accion, extra = {}) {
+  const s = sesion();
+  const r = await fetch(URL_FN, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: s && s.token, accion, ...extra }) });
+  let d = {};
+  try { d = await r.json(); } catch (_) {}
+  if (!r.ok) { const e = new Error(d.error || "No se pudo conectar."); e.reingresar = d.reingresar || d.sinClave; throw e; }
+  return d;
+}
+
+// ======================================================================
+// Estado
+// ======================================================================
+const E = {
+  cargando: true, error: "", cat: null,
+  clienteId: null, buscar: "",
+  nombre: "", edad: 40, renta: 0, ciudad: "", sistema: "fonasa", isapreActual: "", ufActual: 0,
+  cargas: [],                       // edades
+  planes: [],                       // ids elegidos (máx 4)
+  preferidas: new Set(), todas: true,
+  caso: { tipo: "urgencia pediátrica", monto: 0, texto: "" },
+  intereses: "",
+  sec: { ia: true, hosp: true, amb: true, urg: true, ges: true, ben: true },
+  firma: localStorage.getItem(K_FIRMA) || "",
+  ia: null, iaCargando: false, iaError: "",
+  guardado: "",
+};
+
+// ======================================================================
+// Cálculos
+// ======================================================================
+function calculos() {
+  const c = E.cat; if (!c) return null;
+  const p = c.parametros, UF = c.uf;
+  const nBen = 1 + E.cargas.length;
+  const sumaFactores = factor(Number(E.edad) || 0, false) + E.cargas.reduce((a, e) => a + factor(Number(e) || 0, true), 0);
+  const topeRenta = Number(p.tope_imponible_uf) * UF;
+  const rentaImp = Math.min(Number(E.renta) || 0, topeRenta);
+  const siete = Math.round(rentaImp * 0.07);
+  const sieteUF = siete / UF;
+  const actualPesos = E.sistema === "isapre" && E.ufActual > 0 ? Math.round(E.ufActual * UF) : null;
+  const referencia = actualPesos ?? siete;
+  const opciones = E.planes.map((id, i) => {
+    const pl = c.planes.find((x) => x.id === id); if (!pl) return null;
+    const totalUF = Math.round((Number(pl.precio_base_uf) * sumaFactores + Number(p.ges_uf) * nBen) * 1000) / 1000;
+    const pago = Math.round(totalUF * UF);
+    return { pl, i, color: COLORES[i % 4], base: Number(pl.precio_base_uf), totalUF, pago, adicional: pago - referencia };
+  }).filter(Boolean);
+  return { UF, nBen, sumaFactores, siete, sieteUF, rentaImp, topeAplicado: (Number(E.renta) || 0) > topeRenta, actualPesos, referencia, opciones, p };
+}
+
+function clinicas(tipo, opciones) {
+  // Une los prestadores de los planes elegidos, respetando grupo y orden
+  const filas = []; const vistos = new Map();
+  opciones.forEach((o) => (o.pl[tipo] || []).forEach((r) => {
+    const k = r.prestador;
+    if (!vistos.has(k)) { vistos.set(k, { grupo: r.grupo || "Otros", prestador: k, pct: {}, nota: {} }); filas.push(vistos.get(k)); }
+    vistos.get(k).pct[o.pl.id] = r.pct; if (r.nota) vistos.get(k).nota[o.pl.id] = r.nota;
+  }));
+  const pref = (f) => E.preferidas.has(f.prestador);
+  let lista = filas;
+  if (E.preferidas.size && !E.todas) lista = filas.filter(pref);
+  lista = [...lista].sort((a, b) => (pref(b) - pref(a)));
+  const grupos = [];
+  lista.forEach((f) => { let g = grupos.find((x) => x.nombre === f.grupo); if (!g) grupos.push(g = { nombre: f.grupo, filas: [] }); g.filas.push(f); });
+  return grupos;
+}
+
+function todasLasClinicas() {
+  const s = new Set();
+  (E.cat?.planes || []).forEach((pl) => [...(pl.hospitalaria || []), ...(pl.ambulatoria || [])].forEach((r) => s.add(r.prestador)));
+  return [...s];
+}
+
+// ======================================================================
+// Render: panel izquierdo
+// ======================================================================
+function render() {
+  const raiz = $("#raiz");
+  const s = sesion();
+  if (!s || !s.token) {
+    raiz.innerHTML = `<div class="centro-msg"><h2>Entra primero a tu página</h2><p>Para crear comparativos entra con tu usuario y clave en la página del equipo y vuelve a esta dirección.</p><a class="btn btn-pri" href="../">Ir a la página del equipo</a></div>`;
+    return;
+  }
+  if (E.cargando) { raiz.innerHTML = `<div class="centro-msg"><h2>Cargando planes…</h2></div>`; return; }
+  if (E.error && !E.cat) {
+    raiz.innerHTML = `<div class="centro-msg"><h2>No se pudo abrir el comparativo</h2><div class="error">${esc(E.error)}</div><p><a class="btn btn-pri" href="../">Volver a la página del equipo</a></p></div>`;
+    return;
+  }
+  if (!$(".app")) { raiz.innerHTML = `<div class="app"><aside class="lado"></aside><main class="vista"></main></div>`; renderLado(); }
+  renderVista();
+}
+
+function renderLado() {
+  const c = E.cat;
+  const lado = $(".lado");
+  const filtro = sinTildes(E.buscar);
+  const clientes = (c.clientes || []).filter((x) => !filtro || sinTildes(x.nombre).includes(filtro) || String(x.telefono || "").includes(E.buscar)).slice(0, 40);
+  const clinicasTodas = todasLasClinicas();
+  lado.innerHTML = `
+    <div class="lado-cab">
+      <h1>Comparativo de salud</h1>
+      <div class="sub"><span>${esc(c.ejecutiva)} · UF ${pesos(c.uf).replace("$", "$")}${c.uf_fuente === "respaldo" ? " (referencial)" : ""}</span><a href="../">← Volver</a></div>
+    </div>
+    <div class="lado-cuerpo">
+      <fieldset>
+        <legend>1. Cliente</legend>
+        <input type="search" id="buscar" placeholder="Buscar en mis llamados…" value="${esc(E.buscar)}" />
+        ${E.buscar || !E.clienteId ? `<div class="lista-clientes">${clientes.map((x) => `<button data-cli="${x.id}">${esc(x.nombre)} <small>${esc([x.isapre_actual, x.renta, x.region].filter(Boolean).join(" · "))}</small></button>`).join("") || `<div style="padding:8px;font-size:13px;color:var(--muted)">Sin resultados. Escribe los datos abajo.</div>`}</div>` : ""}
+        <label class="mt">Nombre<input type="text" id="nombre" value="${esc(E.nombre)}" placeholder="Nombre del cliente" /></label>
+        <div class="fila3">
+          <label>Edad<input type="number" id="edad" min="0" max="110" value="${esc(E.edad)}" /></label>
+          <label style="grid-column: span 2">Renta imponible<input type="text" inputmode="numeric" id="renta" value="${E.renta ? E.renta.toLocaleString("es-CL") : ""}" placeholder="$" /></label>
+        </div>
+        <label class="mt">Ciudad / región<input type="text" id="ciudad" value="${esc(E.ciudad)}" placeholder="Ej.: Temuco, Región de La Araucanía" /></label>
+        <div class="fila">
+          <label>Sistema actual<select id="sistema"><option value="fonasa" ${E.sistema === "fonasa" ? "selected" : ""}>Fonasa</option><option value="isapre" ${E.sistema === "isapre" ? "selected" : ""}>Otra Isapre</option></select></label>
+          ${E.sistema === "isapre" ? `<label>Paga hoy (UF)<input type="number" step="0.001" id="ufActual" value="${E.ufActual || ""}" /></label>` : "<span></span>"}
+        </div>
+        ${E.sistema === "isapre" ? `<label class="mt">¿Cuál Isapre?<input type="text" id="isapreActual" value="${esc(E.isapreActual)}" /></label>` : ""}
+        <div class="mt" style="font-size:12.5px;font-weight:600;color:#34444d">Cargas <span class="hint" style="font-weight:400;color:var(--muted)">(edad de cada una)</span></div>
+        ${E.cargas.map((e, i) => `<div class="carga"><input type="number" min="0" max="110" data-carga="${i}" value="${esc(e)}" placeholder="Edad" /><button class="btn btn-sec btn-chico" data-quitar="${i}">Quitar</button></div>`).join("")}
+        <button class="link mt" id="addCarga">+ Agregar carga</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>2. Planes (hasta ${MAX_PLANES})</legend>
+        <div id="planes">${planesHTML()}</div>
+      </fieldset>
+
+      <fieldset>
+        <legend>3. Lo que le importa</legend>
+        <div style="font-size:12.5px;font-weight:600;color:#34444d">Clínicas preferidas</div>
+        <div class="chips">${clinicasTodas.map((k) => `<button class="chip ${E.preferidas.has(k) ? "on" : ""}" data-clin="${esc(k)}">${E.preferidas.has(k) ? "★ " : ""}${esc(k.replace(/^Clínica /, ""))}</button>`).join("")}</div>
+        ${E.preferidas.size ? `<label class="check mt"><input type="checkbox" id="todas" ${E.todas ? "checked" : ""}/> Mostrar también las otras clínicas</label>` : ""}
+        <label class="mt">Caso que contó <span class="hint">(opcional)</span>
+          <select id="casoTipo">${["urgencia pediátrica", "urgencia adulto", "hospitalización", "cirugía", "consultas y exámenes"].map((t) => `<option ${E.caso.tipo === t ? "selected" : ""}>${t}</option>`).join("")}</select>
+        </label>
+        <div class="fila">
+          <label>Monto que pagó<input type="text" inputmode="numeric" id="casoMonto" value="${E.caso.monto ? E.caso.monto.toLocaleString("es-CL") : ""}" placeholder="$" /></label>
+          <label>Dónde / detalle<input type="text" id="casoTexto" value="${esc(E.caso.texto)}" placeholder="Ej.: hijo, Clínica Alemana" /></label>
+        </div>
+        <label class="mt">Qué más le interesa <span class="hint">(dental, maternidad, una clínica, viaja mucho…)</span>
+          <textarea id="intereses" rows="2">${esc(E.intereses)}</textarea>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>4. Secciones del PDF</legend>
+        <div class="secciones">
+          ${[["ia", "Lo que más le conviene (IA)"], ["hosp", "Cobertura hospitalaria"], ["amb", "Cobertura ambulatoria"], ["urg", "Urgencias y pediatría"], ["ges", "GES, CAEC y topes"], ["ben", "Beneficios Consalud"]]
+            .map(([k, t]) => `<label class="check"><input type="checkbox" data-sec="${k}" ${E.sec[k] ? "checked" : ""}/> ${t}</label>`).join("")}
+        </div>
+        <label class="mt">Firma del PDF<input type="text" id="firma" value="${esc(E.firma || c.ejecutiva)}" placeholder="Tu nombre y apellido" /></label>
+      </fieldset>
+    </div>
+    <div class="lado-pie">
+      <button class="btn btn-ia" id="btnIA" ${E.iaCargando || !E.planes.length ? "disabled" : ""}>${E.iaCargando ? '<span class="spinner"></span> Pensando…' : E.ia ? "✨ Volver a personalizar con IA" : "✨ Personalizar con IA"}</button>
+      ${E.iaError ? `<div class="error">${esc(E.iaError)}</div>` : ""}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button class="btn btn-pri" id="btnPDF" ${E.planes.length ? "" : "disabled"}>Descargar PDF</button>
+        <button class="btn btn-sec" id="btnWsp" ${E.planes.length ? "" : "disabled"}>Copiar WhatsApp</button>
+      </div>
+      ${E.guardado ? `<div class="ok">${esc(E.guardado)}</div>` : ""}
+    </div>`;
+  conectarLado();
+}
+
+function planesHTML() {
+  const k = calculos();
+  return (E.cat.planes || []).map((pl) => {
+    const on = E.planes.includes(pl.id);
+    const o = k && k.opciones.find((x) => x.pl.id === pl.id);
+    let precio = "";
+    if (o) precio = pesos(o.pago);
+    else if (k) { const t = Math.round((pl.precio_base_uf * k.sumaFactores + k.p.ges_uf * k.nBen) * 1000) / 1000; precio = pesos(t * k.UF); }
+    return `<label class="plan-op"><input type="checkbox" data-plan="${pl.id}" ${on ? "checked" : ""} ${!on && E.planes.length >= MAX_PLANES ? "disabled" : ""}/>
+      <span>${esc(pl.nombre_corto)}<small>${esc(pl.nombre_plan)}${pl.zona ? " · " + esc(pl.zona) : ""}</small></span><span class="precio">${precio}</span></label>`;
+  }).join("") || `<div class="aviso">Todavía no hay planes en el catálogo. Pídele a tu supervisora que los cargue.</div>`;
+}
+
+let tVista = null;
+function cambio(redibujarLado = false) {
+  E.guardado = "";
+  if (redibujarLado) renderLado(); else { const pl = $("#planes"); if (pl) pl.innerHTML = planesHTML(), conectarPlanes(); }
+  clearTimeout(tVista); tVista = setTimeout(renderVista, 60);
+}
+
+function conectarPlanes() {
+  document.querySelectorAll("[data-plan]").forEach((el) => el.onchange = () => {
+    const id = el.dataset.plan;
+    if (el.checked) { if (E.planes.length < MAX_PLANES) E.planes.push(id); } else E.planes = E.planes.filter((x) => x !== id);
+    E.ia = null; cambio(true);
+  });
+}
+
+function conectarLado() {
+  const on = (id, ev, fn) => { const el = $("#" + id); if (el) el.addEventListener(ev, fn); };
+  on("buscar", "input", (e) => { E.buscar = e.target.value; const pos = e.target.selectionStart; renderLado(); const b = $("#buscar"); b.focus(); b.setSelectionRange(pos, pos); });
+  document.querySelectorAll("[data-cli]").forEach((el) => el.onclick = () => elegirCliente(el.dataset.cli));
+  on("nombre", "input", (e) => { E.nombre = e.target.value; cambio(); });
+  on("edad", "input", (e) => { E.edad = Number(e.target.value) || 0; cambio(); });
+  on("renta", "input", (e) => { E.renta = numero(e.target.value); cambio(); });
+  on("renta", "blur", (e) => { e.target.value = E.renta ? E.renta.toLocaleString("es-CL") : ""; });
+  on("ciudad", "input", (e) => { E.ciudad = e.target.value; cambio(); });
+  on("sistema", "change", (e) => { E.sistema = e.target.value; cambio(true); });
+  on("ufActual", "input", (e) => { E.ufActual = Number(String(e.target.value).replace(",", ".")) || 0; cambio(); });
+  on("isapreActual", "input", (e) => { E.isapreActual = e.target.value; cambio(); });
+  document.querySelectorAll("[data-carga]").forEach((el) => el.oninput = () => { E.cargas[Number(el.dataset.carga)] = Number(el.value) || 0; cambio(); });
+  document.querySelectorAll("[data-quitar]").forEach((el) => el.onclick = () => { E.cargas.splice(Number(el.dataset.quitar), 1); cambio(true); });
+  on("addCarga", "click", () => { E.cargas.push(5); cambio(true); setTimeout(() => { const l = document.querySelectorAll("[data-carga]"); l[l.length - 1]?.select(); }, 0); });
+  conectarPlanes();
+  document.querySelectorAll("[data-clin]").forEach((el) => el.onclick = () => { const k = el.dataset.clin; E.preferidas.has(k) ? E.preferidas.delete(k) : E.preferidas.add(k); cambio(true); });
+  on("todas", "change", (e) => { E.todas = e.target.checked; cambio(); });
+  on("casoTipo", "change", (e) => { E.caso.tipo = e.target.value; cambio(); });
+  on("casoMonto", "input", (e) => { E.caso.monto = numero(e.target.value); cambio(); });
+  on("casoMonto", "blur", (e) => { e.target.value = E.caso.monto ? E.caso.monto.toLocaleString("es-CL") : ""; });
+  on("casoTexto", "input", (e) => { E.caso.texto = e.target.value; cambio(); });
+  on("intereses", "input", (e) => { E.intereses = e.target.value; });
+  document.querySelectorAll("[data-sec]").forEach((el) => el.onchange = () => { E.sec[el.dataset.sec] = el.checked; cambio(); });
+  on("firma", "input", (e) => { E.firma = e.target.value; localStorage.setItem(K_FIRMA, E.firma); cambio(); });
+  on("btnIA", "click", personalizar);
+  on("btnPDF", "click", descargar);
+  on("btnWsp", "click", copiarWsp);
+}
+
+function elegirCliente(id) {
+  const x = (E.cat.clientes || []).find((c) => c.id === id); if (!x) return;
+  E.clienteId = x.id; E.buscar = ""; E.ia = null;
+  E.nombre = x.nombre || "";
+  const edad = numero(x.edad); if (edad > 0 && edad < 110) E.edad = edad;
+  const renta = numero(x.renta); E.renta = renta > 50000 ? renta : 0;
+  E.ciudad = x.region || "";
+  const sist = sinTildes(x.isapre_actual);
+  if (sist && !sist.includes("fonasa")) { E.sistema = "isapre"; E.isapreActual = x.isapre_actual; } else { E.sistema = "fonasa"; }
+  const nCargas = numero(x.cargas);
+  E.cargas = nCargas > 0 && nCargas < 10 ? Array(nCargas).fill(5) : [];
+  if (!E.planes.length) E.planes = (E.cat.planes || []).slice(0, MAX_PLANES).map((p) => p.id);
+  cambio(true);
+}
+
+// ======================================================================
+// Render: vista previa (páginas del PDF + notas "qué decir")
+// ======================================================================
+let nPagina = 0;
+function pagina(contenido, nota) {
+  nPagina++;
+  return `<div class="pg-wrap">${nota ? `<div class="nota"><b>Qué decir:</b>${nota}</div>` : ""}<div class="lienzo"><div class="pagina">
+    <div class="p-cab"><span class="marca">CONSALUD / ASESORÍA DE SALUD</span><span class="fecha">${MESES[new Date().getMonth()]} ${new Date().getFullYear()}</span></div>
+    ${contenido}
+    <div class="p-pie"><span>${esc(E.firma || E.cat.ejecutiva)} | Asesora de salud</span><span>${nPagina}</span></div>
+  </div></div></div>`;
+}
+const ul = (items) => `<ul>${items.filter(Boolean).map((t) => `<li>${t}</li>`).join("")}</ul>`;
+
+function renderVista() {
+  const vista = $(".vista"); if (!vista) return;
+  const k = calculos();
+  nPagina = 0;
+  if (!k || !k.opciones.length) {
+    vista.innerHTML = `<div class="centro-msg" style="margin-top:12vh"><h2>Arma el comparativo</h2><p>Elige un cliente de tus llamados (o escribe sus datos) y marca hasta ${MAX_PLANES} planes. La vista previa se actualiza al instante mientras hablas con el cliente.</p></div>`;
+    return;
+  }
+  const html = [];
+  html.push(`<div class="vista-barra"><span>Vista previa · se actualiza mientras escribes</span><span>${k.opciones.length} ${plural(k.opciones.length, "plan", "planes")} · ${k.nBen} ${plural(k.nBen, "beneficiario", "beneficiarios")}</span></div>`);
+  html.push(paginaResumen(k));
+  if (E.sec.ia && E.ia) html.push(paginaIA(k));
+  if (E.sec.hosp) html.push(paginaCobertura(k, "hospitalaria", "Cobertura hospitalaria", "Cirugías y hospitalizaciones por clínica"));
+  if (E.sec.amb) html.push(paginaCobertura(k, "ambulatoria", "Cobertura ambulatoria", "Consultas, exámenes, imágenes y procedimientos por clínica"));
+  if (E.sec.urg) html.push(paginaUrgencias(k));
+  if (E.sec.ges) html.push(paginaGES(k));
+  if (E.sec.ben) html.push(paginaBeneficios(k));
+  vista.innerHTML = html.join("");
+  escalar();
+}
+
+function recomendadoId() {
+  if (!E.ia || !E.ia.recomendado) return null;
+  const cod = String(E.ia.recomendado.codigo || "").trim().toLowerCase();
+  const o = E.cat.planes.find((p) => String(p.codigo || "").toLowerCase() === cod || p.nombre_corto.toLowerCase() === cod);
+  return o ? o.id : null;
+}
+
+function paginaResumen(k) {
+  const cargasTxt = E.cargas.length ? (E.cargas.length === 1 ? `Una carga de ${E.cargas[0]} ${plural(E.cargas[0], "año", "años")}` : `${E.cargas.length} cargas (${E.cargas.join(", ")} años)`) : "Sin cargas";
+  const sub = [E.edad ? `${E.edad} años` : "", cargasTxt, E.ciudad].filter(Boolean).map(esc).join(" · ");
+  const reco = recomendadoId();
+  const linea2 = k.actualPesos != null
+    ? `${esc(E.isapreActual || "Plan actual")}: ${pesos(k.actualPesos)} (${uf(E.ufActual)} UF)`
+    : `Fonasa actual / 7% legal: ${pesos(k.siete)} (${uf(k.sieteUF)} UF aprox.)`;
+  const refTxt = k.actualPesos != null ? "Diferencia con su plan actual" : "Adicional al 7%";
+  const n = k.opciones.length;
+  const barato = [...k.opciones].sort((a, b) => a.pago - b.pago)[0];
+  const contenido = `
+    <div class="p-titulo">${esc(E.nombre || "Cliente")} | Comparativo de salud</div>
+    <div class="p-sub">${sub}</div>
+    <div class="caja">
+      ${E.renta ? `<div class="renta1">Renta imponible mensual estimada: ${pesos(E.renta)}${k.topeAplicado ? ` (tope imponible ${uf(k.p.tope_imponible_uf, 1)} UF)` : ""}</div>` : ""}
+      <div class="renta2">${linea2}</div>
+    </div>
+    <div class="tarjetas" style="grid-template-columns: repeat(${n}, 1fr)">
+      ${k.opciones.map((o) => `<div class="tarjeta ${reco === o.pl.id ? "reco" : ""}">${reco === o.pl.id ? '<span class="sello">RECOMENDADO</span>' : ""}
+        <div class="t1">${esc(o.pl.nombre_corto)}</div><div class="t2">${esc(o.pl.nombre_plan)}</div><div class="t3">${esc(o.pl.codigo || "")}</div>
+        <div class="t4">${pesos(o.pago)}</div><div class="t5">${uf(o.totalUF)} UF / plan + GES</div></div>`).join("")}
+    </div>
+    <table class="p-tabla"><thead><tr><th>Alternativa</th><th>Base UF</th><th>Total UF</th><th>Pago mensual</th><th>${refTxt}</th></tr></thead><tbody>
+      ${k.actualPesos != null
+        ? `<tr><td>${esc(E.isapreActual || "Plan actual")}</td><td>—</td><td>${uf(E.ufActual)}</td><td>${pesos(k.actualPesos)}</td><td>—</td></tr>`
+        : `<tr><td>Fonasa actual</td><td>—</td><td>${uf(k.sieteUF)}</td><td>${pesos(k.siete)}</td><td>—</td></tr>`}
+      ${k.opciones.map((o) => `<tr><td>${esc(o.pl.nombre_corto)}</td><td>${uf(o.base)}</td><td>${uf(o.totalUF)}</td><td>${pesos(o.pago)}</td><td>${o.adicional > 0 ? pesos(o.adicional) : o.adicional < 0 ? "−" + pesos(-o.adicional) : "$0"}</td></tr>`).join("")}
+    </tbody></table>
+    <div class="p-nota">UF referencial utilizada: $${k.UF.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}. Precios para ${E.cargas.length ? `titular y ${E.cargas.length} ${plural(E.cargas.length, "carga", "cargas")}` : "titular"}; sin seguros opcionales. Valores referenciales sujetos a evaluación de la Isapre.</div>`;
+  const nota = ul([
+    k.actualPesos == null && E.renta ? `"Hoy en Fonasa ya pagas tu 7%: <b>${pesos(k.siete)}</b> al mes."` : k.actualPesos != null ? `"Hoy pagas <b>${pesos(k.actualPesos)}</b> en ${esc(E.isapreActual || "tu Isapre")}."` : "Pregúntale su renta imponible para mostrarle su 7%.",
+    `"Con <b>${esc(barato.pl.nombre_corto)}</b> pagarías ${pesos(barato.pago)}${barato.adicional > 0 ? `, o sea <b>${pesos(barato.adicional)} más al mes</b>` : ""}${E.cargas.length ? ", incluyendo a tu carga" : ""}."`,
+    n > 1 ? `Diferencia entre la opción más barata y la más completa: <b>${pesos(Math.max(...k.opciones.map((o) => o.pago)) - barato.pago)}</b> al mes.` : "",
+  ]);
+  return pagina(contenido, nota);
+}
+
+function paginaIA(k) {
+  const ia = E.ia; const reco = recomendadoId();
+  const o = k.opciones.find((x) => x.pl.id === reco);
+  const contenido = `
+    <div class="p-titulo">${esc(ia.titulo || "Lo que más te conviene")}</div>
+    <div class="p-sub">Pensado para ${esc(E.nombre || "ti")}${E.preferidas.size ? " y las clínicas que prefieres" : ""}</div>
+    <div class="ia-dest">${(ia.destacados || []).slice(0, 4).map((d) => `<div class="card"><div class="k">${esc(d.titulo)}</div><div class="d">${esc(d.texto)}</div></div>`).join("")}</div>
+    ${o ? `<div class="reco-box"><div class="rt">Nuestra recomendación: ${esc(o.pl.nombre_corto)} · ${pesos(o.pago)} al mes</div>${ul((ia.recomendado.razones || []).map(esc))}</div>` : ""}`;
+  const nota = ul([...(ia.guion || []).map((t) => `"${esc(t)}"`), ...(ia.preguntas || []).map((t) => `Pregunta: <i>${esc(t)}</i>`), ...(ia.pendientes || []).map((t) => `<b>Confirmar:</b> ${esc(t)}`)]);
+  return pagina(contenido, nota);
+}
+
+function paginaCobertura(k, tipo, titulo, sub) {
+  const grupos = clinicas(tipo, k.opciones);
+  const n = k.opciones.length;
+  const cols = `260px repeat(${n}, 1fr)`;
+  let filasTotal = grupos.reduce((a, g) => a + g.filas.length, 0) + grupos.length * 1.6;
+  const compacto = filasTotal > 12;
+  const contenido = `
+    <div class="p-titulo">${titulo}</div><div class="p-sub">${sub}</div>
+    <div class="leyenda">${k.opciones.map((o) => `<span><i style="background:${o.color}"></i>${esc(o.pl.nombre_corto)}</span>`).join("")}</div>
+    ${grupos.map((g) => `<div class="grupo" ${compacto ? 'style="font-size:17px;padding:5px 18px;margin-top:6px"' : ""}>${esc(g.nombre)}</div>
+      ${g.filas.map((f) => `<div class="barra-fila ${E.preferidas.has(f.prestador) ? "pref" : ""}" style="grid-template-columns:${cols};${compacto ? "padding:3px 0" : ""}">
+        <div class="nom">${E.preferidas.has(f.prestador) ? '<span class="estrella">★</span> ' : ""}${esc(f.prestador)}</div>
+        ${k.opciones.map((o) => { const p = f.pct[o.pl.id]; return `<div class="bar"><div class="fondo">${p ? `<div class="lleno" style="width:${Math.min(100, p)}%;background:${o.color}"></div>` : ""}</div><div class="pct">${p != null && p !== undefined ? p + "%" : "—"}</div></div>`; }).join("")}
+      </div>`).join("")}`).join("")}
+    ${(() => { const notas = []; grupos.forEach((g) => g.filas.forEach((f) => Object.entries(f.nota).forEach(([id, t]) => { const o = k.opciones.find((x) => x.pl.id === id); notas.push(`En ${f.prestador}, ${o ? o.pl.nombre_corto : "un plan"}: ${t}.`); }))); return notas.map((t) => `<div class="p-nota">${esc(t)}</div>`).join(""); })()}
+    <div class="p-nota">Preferente con bono y condiciones de red. Aplican topes específicos y anuales.${tipo === "ambulatoria" ? " Algunas prestaciones tienen topes o red específica." : ""}</div>`;
+  // Nota: cobertura en las clínicas preferidas
+  const items = [];
+  const pref = grupos.flatMap((g) => g.filas).filter((f) => E.preferidas.has(f.prestador));
+  pref.slice(0, 3).forEach((f) => {
+    const mejor = k.opciones.map((o) => ({ o, p: f.pct[o.pl.id] })).filter((x) => x.p).sort((a, b) => b.p - a.p)[0];
+    if (mejor) items.push(`"En <b>${esc(f.prestador)}</b>, con ${esc(mejor.o.pl.nombre_corto)} te cubre el <b>${mejor.p}%</b>${tipo === "hospitalaria" ? " de la cirugía u hospitalización" : " de consultas y exámenes"}."`);
+  });
+  if (!items.length) {
+    const top = grupos.flatMap((g) => g.filas).map((f) => ({ f, ...k.opciones.map((o) => ({ o, p: f.pct[o.pl.id] || 0 })).sort((a, b) => b.p - a.p)[0] })).sort((a, b) => b.p - a.p)[0];
+    if (top && top.p) items.push(`Lo más alto: <b>${top.p}%</b> en ${esc(top.f.prestador)} con ${esc(top.o.pl.nombre_corto)}. Pregúntale qué clínica le queda cerca o prefiere.`);
+  }
+  items.push(tipo === "hospitalaria" ? "Es el % que la Isapre paga de la cuenta en esa clínica; el resto es copago (con topes)." : "Aplica a consultas, exámenes e imágenes con bono en la red.");
+  return pagina(contenido, ul(items));
+}
+
+function paginaUrgencias(k) {
+  const UF = k.UF;
+  const filas = k.opciones.map((o) => ({ o, u: o.pl.urgencia || {} }));
+  const prestador = filas.find((f) => f.u.prestador)?.u.prestador || "la clínica de la red";
+  const hijos = E.cargas.filter((e) => e < 18).length;
+  const casoUrg = E.caso.monto > 0;
+  // Ejemplo con el caso del cliente: rango de cobertura ambulatoria/hospitalaria en su clínica preferida o la de urgencia
+  const tipoCob = /hospital|cirug/i.test(E.caso.tipo) ? "hospitalaria" : "ambulatoria";
+  const clinicaRef = [...E.preferidas][0] || prestador;
+  const pcts = k.opciones.map((o) => (o.pl[tipoCob] || []).find((r) => r.prestador === clinicaRef)?.pct).filter((x) => x);
+  const pMin = pcts.length ? Math.min(...pcts) : 50, pMax = pcts.length ? Math.max(...pcts) : 60;
+  const monto = casoUrg ? E.caso.monto : 500000;
+  const contenido = `
+    <div class="p-titulo">Urgencias${hijos ? " y atención pediátrica" : ""}</div>
+    <div class="p-sub">Copagos de urgencia integral adulto en ${esc(prestador)}</div>
+    <table class="p-tabla" style="margin-top:10px"><thead><tr><th>Plan</th><th>Simple</th><th>Compleja</th></tr></thead><tbody>
+      ${filas.map(({ o, u }) => `<tr><td>${esc(o.pl.nombre_corto)}</td><td>${u.simple_uf != null ? `${uf(u.simple_uf, 2)} UF / ${pesos(u.simple_uf * UF)}` : "—"}</td><td>${u.compleja_uf != null ? `${uf(u.compleja_uf, 2)} UF / ${pesos(u.compleja_uf * UF)}` : "—"}</td></tr>`).join("")}
+    </tbody></table>
+    ${hijos ? `<div class="p-nota" style="font-size:15px;color:#22313a">No existe copago fijo pediátrico en estos planes. Las prestaciones pediátricas se bonifican según contrato y prestador.</div>` : ""}
+    <div class="h2">Ejemplo de ${esc(E.caso.tipo)} | ${casoUrg ? "lo que nos contaste" : "cuenta hipotética"} de ${pesos(monto)}</div>
+    <div class="cards3">
+      <div class="card"><div class="k">${E.sistema === "isapre" ? "Lo que pagó" : "Fonasa: gasto informado"}</div><div class="v">${pesos(monto)}</div><div class="d">${casoUrg ? "Caso relatado por el cliente" + (E.caso.texto ? " · " + esc(E.caso.texto) : "") : "Monto de ejemplo"}</div></div>
+      <div class="card"><div class="k">Isapre: cobertura del ${pMin}%</div><div class="v">${pesos(monto * (1 - pMin / 100))}</div><div class="d">Copago hipotético en ${esc(clinicaRef)}</div></div>
+      <div class="card"><div class="k">Isapre: cobertura del ${pMax}%</div><div class="v">${pesos(monto * (1 - pMax / 100))}</div><div class="d">Copago hipotético en ${esc(clinicaRef)}</div></div>
+    </div>
+    ${filas.some((f) => f.u.simple_uf != null) ? `<div class="h2">Ejemplo de urgencia adulto | ${esc(prestador)}</div>
+    <div class="cards2">
+      <div class="card"><div class="k">Urgencia simple</div>${filas.map(({ o, u }) => `<p>${esc(o.pl.nombre_corto)}: ${uf(u.simple_uf, 2)} UF = ${pesos(u.simple_uf * UF)}</p>`).join("")}</div>
+      <div class="card"><div class="k">Urgencia compleja</div>${filas.map(({ o, u }) => `<p>${esc(o.pl.nombre_corto)}: ${uf(u.compleja_uf, 2)} UF = ${pesos(u.compleja_uf * UF)}</p>`).join("")}</div>
+    </div>` : ""}`;
+  const mejor = [...filas].filter((f) => f.u.simple_uf != null).sort((a, b) => a.u.simple_uf - b.u.simple_uf)[0];
+  const nota = ul([
+    casoUrg ? `"Eso que te pasó, de ${pesos(monto)}: con estos planes habrías pagado entre <b>${pesos(monto * (1 - pMax / 100))}</b> y <b>${pesos(monto * (1 - pMin / 100))}</b>."` : "Pregúntale si ha tenido alguna urgencia o cuenta médica grande: el ejemplo pega más con su caso real.",
+    mejor ? `"Una urgencia simple te sale <b>${pesos(mejor.u.simple_uf * UF)}</b> con ${esc(mejor.o.pl.nombre_corto)}, es un copago fijo."` : "",
+    hijos ? "Tiene hijos: refuerza que la urgencia pediátrica se bonifica según el plan y la clínica." : "",
+  ]);
+  return pagina(contenido, nota);
+}
+
+function paginaGES(k) {
+  const UF = k.UF, ded = Number(k.p.caec_deducible_uf);
+  const ejemplo = 300000000;
+  const contenido = `
+    <div class="p-titulo">GES, CAEC y protección financiera</div><div class="p-sub">Garantías y topes generales de las alternativas</div>
+    <div class="cards2">
+      <div class="card" style="min-height:130px"><div class="k" style="color:var(--teal);font-size:19px">✚ GES | 90 problemas de salud</div><div class="d" style="font-size:15px;color:#22313a">Copago del 20% del arancel de referencia al activar la cobertura en la red asignada.</div></div>
+      <div class="card" style="min-height:130px"><div class="k" style="color:var(--teal);font-size:19px">✚ CAEC | Enfermedades de alto costo</div><div class="d" style="font-size:15px;color:#22313a">Deducible máximo de ${uf(ded, 0)} UF / ${pesos(ded * UF)}. Luego, 100% de cobertura sin tope de las prestaciones elegibles en la red asignada.</div></div>
+    </div>
+    <table class="p-tabla"><thead><tr><th>Plan</th><th>Tope general anual por beneficiario</th></tr></thead><tbody>
+      ${k.opciones.map((o) => `<tr><td>${esc(o.pl.nombre_corto)}</td><td>${o.pl.tope_general_anual_uf ? Number(o.pl.tope_general_anual_uf).toLocaleString("es-CL") + " UF" : "Ver contrato"}</td></tr>`).join("")}
+    </tbody></table>
+    <div class="h2">Ejemplo CAEC: ${pesos(ejemplo)} en copagos elegibles</div>
+    <div class="cards2">
+      <div class="card"><div class="k">Deducible máximo del beneficiario</div><div class="v oscuro">${pesos(ded * UF)}</div></div>
+      <div class="card"><div class="k">Monto cubierto por CAEC</div><div class="v oscuro">${pesos(ejemplo - ded * UF)}</div></div>
+    </div>
+    <div class="p-nota">Una vez activada la red CAEC, la cobertura puede llegar al 100% sin tope para las prestaciones elegibles.</div>`;
+  const nota = ul([
+    `"Si te pasa algo grave, como un cáncer o un infarto, lo máximo que pagas es el deducible: <b>${pesos(ded * UF)}</b>. Lo demás lo cubre la Isapre al 100% en la red."`,
+    `"El GES cubre 90 enfermedades con copago del 20%."`,
+    "En Fonasa no existe un tope así para la clínica privada: es el argumento más fuerte para quien tiene miedo a una cuenta grande.",
+  ]);
+  return pagina(contenido, nota);
+}
+
+function paginaBeneficios(k) {
+  const bens = k.p.beneficios || [];
+  const inter = sinTildes(E.intereses);
+  const destaca = (b) => inter && sinTildes(b.titulo).split(/\s+/).some((w) => w.length > 4 && inter.includes(w.slice(0, 5)));
+  const contenido = `
+    <div class="p-titulo">Beneficios adicionales Consalud</div><div class="p-sub">Servicios de apoyo para el titular${E.cargas.length ? " y su grupo familiar" : ""}</div>
+    <div class="beneficios">${bens.slice(0, 6).map((b, i) => `<div class="ben ${destaca(b) ? "dest" : ""}"><div class="ico">${ICONOS[i % ICONOS.length]}</div><div><div class="bt">${esc(b.titulo)}</div><div class="bx">${esc(b.texto)}</div></div></div>`).join("")}</div>
+    <div class="p-nota">Beneficios sujetos a requisitos, vigencia y convenios. Los seguros opcionales con costo no están incluidos en las cotizaciones.</div>`;
+  const marcados = bens.filter(destaca).map((b) => b.titulo);
+  const nota = ul([marcados.length ? `Le interesa: <b>${marcados.map(esc).join(", ")}</b>. Parte por ahí.` : "Pregúntale qué usa más (dentista, exámenes, telemedicina) y destaca ese beneficio.", "Son beneficios sujetos a vigencia: no prometas montos exactos."]);
+  return pagina(contenido, nota);
+}
+
+function escalar() {
+  document.querySelectorAll(".lienzo").forEach((l) => {
+    const pg = l.firstElementChild; const w = l.clientWidth; const z = w / 1123;
+    pg.style.transform = `scale(${z})`; l.style.height = Math.round(794 * z) + "px";
+  });
+}
+window.addEventListener("resize", () => { clearTimeout(tVista); tVista = setTimeout(escalar, 80); });
+window.addEventListener("beforeprint", () => document.querySelectorAll(".pagina").forEach((p) => (p.style.transform = "none")));
+window.addEventListener("afterprint", escalar);
+
+// ======================================================================
+// Acciones
+// ======================================================================
+async function personalizar() {
+  const k = calculos(); if (!k || !k.opciones.length) return;
+  E.iaCargando = true; E.iaError = ""; renderLado();
+  try {
+    const opciones = k.opciones.map((o) => ({
+      codigo: o.pl.codigo, nombre: o.pl.nombre_corto, plan: o.pl.nombre_plan, base_uf: o.base, total_uf: o.totalUF, pago_mensual_pesos: o.pago,
+      diferencia_vs_actual_pesos: o.adicional, tope_general_anual_uf: o.pl.tope_general_anual_uf, urgencia: o.pl.urgencia,
+      hospitalaria: o.pl.hospitalaria, ambulatoria: o.pl.ambulatoria, notas: o.pl.notas,
+    }));
+    const r = await llamar("personalizar", {
+      perfil: { nombre: E.nombre, edad: E.edad, renta_imponible: E.renta, siete_por_ciento_pesos: k.siete, ciudad: E.ciudad, sistema_actual: E.sistema === "isapre" ? `${E.isapreActual} (${E.ufActual} UF)` : "Fonasa", cargas_edades: E.cargas },
+      preferencias: { clinicas_preferidas: [...E.preferidas], caso_relatado: E.caso.monto ? E.caso : null, intereses: E.intereses },
+      opciones,
+      beneficios: k.p.beneficios,
+      parametros: { ges_uf: k.p.ges_uf, caec_deducible_uf: k.p.caec_deducible_uf, uf_pesos: k.UF },
+    });
+    E.ia = r.ia; E.sec.ia = true;
+  } catch (e) {
+    E.iaError = e.message; if (e.reingresar) setTimeout(() => (location.href = "../"), 2500);
+  } finally { E.iaCargando = false; renderLado(); renderVista(); }
+}
+
+function textoWsp() {
+  const k = calculos();
+  if (E.ia && E.ia.whatsapp) return E.ia.whatsapp;
+  const barato = [...k.opciones].sort((a, b) => a.pago - b.pago)[0];
+  return `Hola ${(E.nombre || "").split(" ")[0]}, ¡gracias por tu tiempo! Te envío el comparativo que revisamos: ${k.opciones.map((o) => `${o.pl.nombre_corto} ${pesos(o.pago)}`).join(", ")} (valores mensuales con GES${E.cargas.length ? ", incluye a tu carga" : ""}). La opción desde ${pesos(barato.pago)} ${barato.adicional > 0 ? `es solo ${pesos(barato.adicional)} más que tu 7% actual` : "queda dentro de tu 7%"}. Cualquier duda me escribes y avanzamos. ${E.firma || E.cat.ejecutiva}`;
+}
+
+async function copiarWsp() {
+  const t = textoWsp();
+  try { await navigator.clipboard.writeText(t); E.guardado = "Mensaje copiado. Pégalo en el WhatsApp del cliente junto al PDF."; }
+  catch (_) { prompt("Copia el mensaje:", t); }
+  renderLado();
+}
+
+async function descargar() {
+  const k = calculos();
+  const nombreArchivo = `Comparativo ${E.nombre || "cliente"}`.replace(/[\\/:*?"<>|]/g, "");
+  const tituloAntes = document.title; document.title = nombreArchivo;
+  // Guarda el historial sin bloquear la impresión
+  llamar("guardar", { cliente_id: E.clienteId, datos: {
+    nombre: E.nombre, edad: E.edad, renta: E.renta, ciudad: E.ciudad, sistema: E.sistema, cargas: E.cargas,
+    preferidas: [...E.preferidas], caso: E.caso, intereses: E.intereses, uf: k.UF,
+    opciones: k.opciones.map((o) => ({ codigo: o.pl.codigo, nombre: o.pl.nombre_corto, total_uf: o.totalUF, pago: o.pago })), ia: E.ia,
+  } }).then(() => { E.guardado = "Comparativo guardado. Elige \"Guardar como PDF\" en la ventana de impresión."; renderLado(); }).catch(() => {});
+  setTimeout(() => { window.print(); document.title = tituloAntes; }, 150);
+}
+
+// ======================================================================
+// Inicio
+// ======================================================================
+(async function iniciar() {
+  render();
+  const s = sesion(); if (!s || !s.token) return;
+  try {
+    E.cat = await llamar("catalogo");
+    E.firma = E.firma || E.cat.ejecutiva;
+    E.cargando = false;
+  } catch (e) {
+    E.cargando = false; E.error = e.message;
+  }
+  render();
+})();
+</script>
+</body>
+</html>
