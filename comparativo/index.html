@@ -830,7 +830,7 @@ function fichaActual(k) {
     titulo = `Fonasa${a.tramo ? " tramo " + a.tramo : t ? ` (con su renta sería tramo ${t})` : ""}`;
     if (t) items.push(esc(FONASA.tramos[t]));
     else items.push("Todos los tramos: copago cero en la red pública (MAI). Tramos B, C y D pueden comprar bonos en clínicas privadas en convenio (MLE), con copago. El tramo A no.");
-    items.push("Fonasa no tiene CAEC ni tope de gasto en clínica privada. Lo que suma la Isapre: clínica privada con % conocido, tope anual y CAEC.");
+    items.push("<b>Para destacar de Consalud:</b> clínica privada de nuestra red con % conocido, tope anual y CAEC. Fonasa no tiene CAEC ni tope de gasto en clínica privada.");
     items.push("Pregúntale: ¿se atiende en consultorio u hospital, o compra bonos en clínicas? ¿Ha tenido que esperar por una atención?");
     if (!E.renta) items.push("Si te dice su renta, se calcula su 7% y la diferencia exacta con cada plan.");
   } else {
@@ -843,18 +843,24 @@ function fichaActual(k) {
     if (!a.caec) falta.push("si tiene CAEC");
     if (falta.length) items.push(`Pregúntale: ${falta.join(", ")}. Lo que no te diga, no sale en el PDF.`);
     if (a.notas) items.push(`Del documento: ${esc(a.notas)}`);
-    // Comparación honesta con cada plan
+    // Desde la perspectiva Consalud: qué destacar de cada plan, y solo avisar si su plan es MUCHO mejor
     const ref = clinicaRef();
+    const fuertes = [], ojo = [];
     (k ? k.opciones : []).forEach((o) => {
-      const dif = []; 
-      if (o.adicional != null) dif.push(o.adicional > 0 ? `cuesta <b>${pesos(o.adicional)} más</b>` : `cuesta <b>${pesos(-o.adicional)} menos</b>`);
+      const pro = [], contra = [];
       const h = coberturaEn(o.pl, "hospitalaria", ref), am = coberturaEn(o.pl, "ambulatoria", ref);
-      if (a.hosp && h) dif.push(a.hosp > h.pct ? `<b>su plan cubre más</b> en hospitalaria (${a.hosp}% vs ${h.pct}%)` : a.hosp < h.pct ? `cubre más en hospitalaria (${h.pct}% vs ${a.hosp}%)` : "misma hospitalaria");
-      if (a.amb && am) dif.push(a.amb > am.pct ? `<b>su plan cubre más</b> en ambulatoria (${a.amb}% vs ${am.pct}%)` : a.amb < am.pct ? `cubre más en ambulatoria (${am.pct}% vs ${a.amb}%)` : "misma ambulatoria");
-      if (a.tope && o.pl.tope_general_anual_uf) dif.push(Number(o.pl.tope_general_anual_uf) > a.tope ? `tope más alto (${Number(o.pl.tope_general_anual_uf).toLocaleString("es-CL")} vs ${a.tope.toLocaleString("es-CL")} UF)` : Number(o.pl.tope_general_anual_uf) < a.tope ? `<b>su tope es más alto</b> (${a.tope.toLocaleString("es-CL")} vs ${Number(o.pl.tope_general_anual_uf).toLocaleString("es-CL")} UF)` : "mismo tope");
-      if (dif.length) items.push(`${esc(o.pl.nombre_corto)}: ${dif.join(", ")}.`);
+      const tope = Number(o.pl.tope_general_anual_uf) || 0;
+      if (a.hosp && h) { if (h.pct > a.hosp) pro.push(`${h.pct}% hospitalario en ${esc(h.prestador)} (hoy ${a.hosp}%)`); else if (a.hosp - h.pct >= 20) contra.push(`hospitalaria ${a.hosp}% vs ${h.pct}%`); }
+      if (a.amb && am) { if (am.pct > a.amb) pro.push(`${am.pct}% ambulatorio (hoy ${a.amb}%)`); else if (a.amb - am.pct >= 20) contra.push(`ambulatoria ${a.amb}% vs ${am.pct}%`); }
+      if (a.tope && tope) { if (tope > a.tope) pro.push(`tope ${tope.toLocaleString("es-CL")} UF (hoy ${a.tope.toLocaleString("es-CL")})`); else if (a.tope >= tope * 1.5) contra.push(`tope ${a.tope.toLocaleString("es-CL")} vs ${tope.toLocaleString("es-CL")} UF`); }
+      if (a.caec === "no") pro.push("suma CAEC");
+      if (o.adicional != null && o.adicional < 0) pro.push(`cuesta ${pesos(-o.adicional)} menos`);
+      if (pro.length) fuertes.push(`<b>${esc(o.pl.nombre_corto)}</b>: ${pro.join(", ")}.`);
+      if (contra.length) ojo.push(`${esc(o.pl.nombre_corto)}: ${contra.join(", ")}`);
     });
-    if ((k ? k.opciones : []).some(() => true) && items.some((t) => t.includes("su plan cubre más") || t.includes("su tope es más alto"))) items.push("Donde su plan es mejor, dilo tú primero y explica qué gana a cambio. Eso da confianza.");
+    if (fuertes.length) items.push(`<b>Para destacar de Consalud:</b><br>${fuertes.join("<br>")}`);
+    if (ojo.length) items.push(`<b>Ojo, aquí su plan es bastante mejor</b> (${ojo.join("; ")}). Reconócelo en una frase y vuelve a lo que suma Consalud: red, tope, CAEC, urgencias.`);
+    if ((k ? k.opciones : []).length) items.push("Diferencias chicas a favor de su plan no hace falta recalcarlas: habla de lo fuerte de Consalud. Nunca cambies un dato.");
   }
   return `<div class="ficha-actual"><h3>${titulo} <span style="font-weight:400;color:var(--muted);font-size:12.5px">· solo para ti, no sale en el PDF</span></h3><ul>${items.map((t) => `<li>${t}</li>`).join("")}</ul></div>`;
 }
@@ -897,7 +903,7 @@ function paginaActual(k) {
     ${dichos.length ? `<div class="dichos-pdf"><b>Lo que nos contaste</b><ul>${dichos.map((d) => `<li>${esc(d.t)}</li>`).join("")}</ul></div>` : ""}
     <div class="p-nota">${fonasa ? "Información de Fonasa según su clasificación por tramos vigente (Fonasa / ChileAtiende). " : `"—" = dato de tu plan actual que no revisamos juntos. `}Coberturas Consalud preferentes, con topes por prestación. Valores referenciales sujetos a evaluación de la Isapre.</div>`;
   const nota = ul([
-    fonasa ? "Compara con calma: en la red pública Fonasa es gratis. Lo que ofrece la Isapre es elegir clínica, saber cuánto cubre y tener tope y CAEC." : "Las celdas con — son datos que no te dio: si te los dice, anótalos y se actualiza solo.",
+    fonasa ? "Destaca lo que suma Consalud: elegir clínica de nuestra red, saber cuánto cubre, tope anual y CAEC. Si pregunta, la red pública es sin copago: no lo niegues." : "Las celdas con — son datos que no te dio: si te los dice, anótalos y se actualiza solo.",
     dichos.length ? "Lee con él \"Lo que nos contaste\" para confirmar que entendiste bien." : "Anota en \"Lo que te contó\" lo que le importa: sale en esta página con sus palabras.",
   ]);
   return pagina(contenido, nota);
