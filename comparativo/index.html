@@ -6,11 +6,14 @@
 <meta name="robots" content="noindex" />
 <title>Comparativo de salud · Equipo Carolina García</title>
 <script>if (location.protocol === "http:" && location.hostname !== "localhost") location.replace("https://" + location.host + location.pathname + location.search + location.hash);</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --teal: #0f7c80; --teal-dark: #0b5f63; --navy: #12303d; --text: #1d2b33; --muted: #5d6b73;
-    --panel: #e6eef1; --panel-2: #f2f6f8; --line: #dde5e9; --bg: #eef2f4; --warn: #b26b00; --warn-bg: #fff4dc;
-    --c1: #97a7b1; --c2: #3f8dab; --c3: #1d5776; --c4: #4e8f71;
+    /* Colores de marca Consalud (consalud.cl): verde agua #00A09B, petróleo #005157, amarillo #FFCD01 */
+    --teal: #00a09b; --teal-dark: #005157; --navy: #005157; --amarillo: #ffcd01; --text: #1d2b33; --muted: #57868a;
+    --panel: #e5f2f2; --panel-2: #f3f2f1; --line: #c3d3d6; --bg: #eef4f4; --warn: #b26b00; --warn-bg: #fff4dc;
+    --c1: #7da3a6; --c2: #00a09b; --c3: #005157; --c4: #e0a800;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -50,7 +53,7 @@
   .btn-pri { background: var(--teal); color: #fff; }
   .btn-pri:hover { background: var(--teal-dark); }
   .btn-sec { background: var(--panel); color: var(--navy); }
-  .btn-ia { background: linear-gradient(90deg, #12303d, #0f7c80); color: #fff; }
+  .btn-ia { background: linear-gradient(90deg, #005157, #00a09b); color: #fff; }
   .btn-chico { padding: 5px 9px; font-size: 12.5px; border-radius: 8px; }
   .btn:disabled { opacity: .55; cursor: default; }
   .link { background: none; border: 0; color: var(--teal); cursor: pointer; padding: 0; font-size: 12.5px; font-weight: 600; }
@@ -111,14 +114,17 @@
   .centro-msg h2 { margin-top: 0; color: var(--navy); }
 
   /* ---------- Páginas del PDF (A4 apaisado a 96 dpi: 1123 × 794) ---------- */
-  .pagina { width: 1123px; height: 794px; background: #fbfcfc; position: relative; overflow: hidden; padding: 30px 48px 0; transform-origin: top left; color: #13313c; }
-  .pagina::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 9px; background: var(--teal); }
-  .p-cab { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; letter-spacing: .02em; margin-top: 8px; }
-  .p-cab .marca { color: var(--teal); }
-  .p-cab .fecha { color: #556169; }
-  .p-titulo { font-size: 38px; font-weight: 800; margin: 22px 0 4px; color: #11303b; letter-spacing: -.01em; }
+  .pagina { width: 1123px; height: 794px; background: #fff; position: relative; overflow: hidden; padding: 30px 48px 0; transform-origin: top left; color: #1d3a3f; font-family: "Source Sans 3", "Segoe UI", Arial, sans-serif; }
+  .pagina::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 10px; background: var(--teal-dark); }
+  .pagina::after { content: ""; position: absolute; left: 0; width: 190px; top: 10px; height: 4px; background: var(--amarillo); }
+  .p-cab { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; margin-top: 6px; }
+  .p-cab .logo { height: 34px; width: auto; display: block; }
+  .p-cab .marca { color: var(--teal-dark); font-family: Raleway, sans-serif; font-weight: 800; font-size: 22px; }
+  .p-cab .fecha { color: var(--muted); font-family: Raleway, sans-serif; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: 13px; }
+  .p-titulo { font-family: Raleway, "Segoe UI", Arial, sans-serif; font-size: 36px; font-weight: 800; margin: 18px 0 4px; color: var(--teal-dark); letter-spacing: -.01em; }
+  .pagina .h2, .pagina .grupo, .pagina .reco-box .rt, .pagina .tarjeta .t1, .pagina .tarjeta .t4, .pagina .card .v, .pagina .ben .bt, .pagina .renta2, .pagina .p-tabla th { font-family: Raleway, "Segoe UI", Arial, sans-serif; }
   .p-sub { color: #5d6970; font-size: 15px; margin-bottom: 18px; }
-  .p-pie { position: absolute; left: 48px; right: 48px; bottom: 18px; border-top: 1px solid #d8e0e4; padding-top: 10px; display: flex; justify-content: space-between; font-size: 13px; color: #5d6970; }
+  .p-pie { position: absolute; left: 48px; right: 48px; bottom: 18px; border-top: 2px solid var(--panel); padding-top: 10px; display: flex; justify-content: space-between; font-size: 13px; color: #5d6970; }
   .caja { background: var(--panel); border-radius: 10px; padding: 14px 20px; }
   .renta1 { font-weight: 700; font-size: 18px; color: #1f2f37; }
   .renta2 { font-weight: 800; font-size: 25px; color: var(--teal); margin-top: 4px; }
@@ -127,44 +133,44 @@
   .tarjeta .t1 { color: var(--teal); font-weight: 800; font-size: 17px; }
   .tarjeta .t2 { font-weight: 700; font-size: 12.5px; margin-top: 8px; color: #1f2f37; }
   .tarjeta .t3 { color: #667178; font-size: 12px; margin-top: 2px; }
-  .tarjeta .t4 { font-weight: 800; font-size: 29px; margin-top: 6px; color: #12303d; }
+  .tarjeta .t4 { font-weight: 800; font-size: 29px; margin-top: 6px; color: var(--teal-dark); }
   .tarjeta .t5 { font-size: 13px; color: #33434b; margin-top: 2px; }
-  .tarjeta.reco { outline: 3px solid var(--teal); background: #dcefef; }
-  .sello { position: absolute; top: -10px; right: 10px; background: var(--teal); color: #fff; font-size: 11px; font-weight: 800; border-radius: 99px; padding: 3px 9px; letter-spacing: .02em; }
+  .tarjeta.reco { outline: 3px solid var(--teal); background: #d6efee; }
+  .sello { position: absolute; top: -10px; right: 10px; background: var(--amarillo); color: var(--teal-dark); font-size: 11px; font-weight: 800; border-radius: 99px; padding: 3px 9px; letter-spacing: .02em; }
   table.p-tabla { width: 100%; border-collapse: collapse; margin-top: 22px; font-size: 14.5px; }
-  .p-tabla th { background: var(--teal); color: #fff; text-align: left; padding: 11px 14px; font-weight: 700; }
+  .p-tabla th { background: var(--teal-dark); color: #fff; text-align: left; padding: 11px 14px; font-weight: 700; }
   .p-tabla th:first-child { border-radius: 8px 0 0 0; }
   .p-tabla th:last-child { border-radius: 0 8px 0 0; }
-  .p-tabla td { padding: 11px 14px; border-bottom: 3px solid #fbfcfc; }
-  .p-tabla tr:nth-child(odd) td { background: #e6eef1; }
+  .p-tabla td { padding: 11px 14px; border-bottom: 3px solid #fff; }
+  .p-tabla tr:nth-child(odd) td { background: var(--panel); }
   .p-tabla td:first-child { font-weight: 700; }
   .p-nota { color: #4f5b62; font-size: 13.5px; margin-top: 10px; }
 
   .leyenda { display: flex; gap: 26px; justify-content: flex-end; font-weight: 700; font-size: 13px; margin: 6px 0 8px; }
   .leyenda span { display: inline-flex; align-items: center; gap: 6px; }
   .leyenda i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
-  .grupo { background: #dce8ec; border-radius: 8px; font-weight: 800; font-size: 20px; padding: 7px 18px; margin: 10px -10px 6px; color: #12303d; }
+  .grupo { background: var(--panel); border-left: 5px solid var(--teal); border-radius: 8px; font-weight: 800; font-size: 20px; padding: 7px 18px; margin: 10px -10px 6px; color: var(--teal-dark); }
   .barra-fila { display: grid; align-items: center; gap: 0 14px; padding: 5px 0; }
   .barra-fila .nom { font-weight: 700; font-size: 14.5px; }
   .barra-fila .nom .estrella { color: var(--teal); }
   .bar { display: grid; grid-template-columns: 1fr 44px; align-items: center; gap: 6px; }
-  .bar .fondo { height: 22px; background: #e4ebee; border-radius: 5px; overflow: hidden; }
+  .bar .fondo { height: 22px; background: #edf3f3; border-radius: 5px; overflow: hidden; }
   .bar .lleno { height: 100%; border-radius: 5px; }
   .bar .pct { font-weight: 800; font-size: 14.5px; }
-  .barra-fila.pref { background: #eaf6f5; border-radius: 6px; }
+  .barra-fila.pref { background: #fff8d9; border-radius: 6px; }
 
   .cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 10px; }
   .cards2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
   .card { background: var(--panel); border-radius: 10px; padding: 12px 16px; }
   .card .k { font-weight: 700; font-size: 15px; color: #1f2f37; }
   .card .v { font-weight: 800; font-size: 30px; color: var(--teal); margin-top: 4px; }
-  .card .v.oscuro { color: #12303d; }
+  .card .v.oscuro { color: var(--teal-dark); }
   .card .d { font-size: 12.5px; color: #4f5b62; margin-top: 2px; }
   .h2 { color: var(--teal); font-weight: 800; font-size: 22px; margin: 18px 0 4px; }
   .card p { margin: 4px 0; font-size: 14.5px; }
 
   .beneficios { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
-  .ben { background: linear-gradient(90deg, #e2eff0, #f1f6f7); border-radius: 12px; padding: 16px 18px; display: grid; grid-template-columns: 70px 1fr; gap: 14px; align-items: center; min-height: 138px; }
+  .ben { background: linear-gradient(90deg, #e5f2f2, #f6faf9); border-radius: 12px; padding: 16px 18px; display: grid; grid-template-columns: 70px 1fr; gap: 14px; align-items: center; min-height: 138px; }
   .ben .ico { width: 64px; height: 64px; border-radius: 16px; background: #fff; display: grid; place-items: center; font-size: 32px; }
   .ben .bt { color: var(--teal); font-weight: 800; font-size: 19px; }
   .ben .bx { font-size: 14px; color: #2f3e46; margin-top: 4px; }
@@ -173,7 +179,7 @@
   .ia-dest { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px; }
   .ia-dest .card .k { color: var(--teal); font-size: 17px; font-weight: 800; }
   .ia-dest .card .d { font-size: 14.5px; color: #26363e; margin-top: 4px; }
-  .reco-box { background: #12303d; color: #fff; border-radius: 12px; padding: 16px 20px; margin-top: 16px; }
+  .reco-box { background: var(--teal-dark); color: #fff; border-radius: 12px; padding: 16px 20px; margin-top: 16px; border-left: 8px solid var(--amarillo); }
   .reco-box .rt { font-weight: 800; font-size: 20px; }
   .reco-box ul { margin: 8px 0 0; padding-left: 20px; font-size: 15px; }
   .reco-box li { margin: 3px 0; }
@@ -205,6 +211,8 @@ const URL_FN = "https://bhwnpeqsaqkzncyczcdn.supabase.co/functions/v1/comparativ
 const K_SESION = "bot-ayuda:sesion";
 const K_FIRMA = "comparativo:firma";
 const MAX_PLANES = 4;
+// Logo oficial publicado en consalud.cl
+const LOGO = "https://www.consalud.cl/marca/logo-color.png";
 const COLORES = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];
 
 // Tabla Única de Factores (Circular IF/343, Superintendencia de Salud)
@@ -724,7 +732,7 @@ let nPagina = 0;
 function pagina(contenido, nota) {
   nPagina++;
   return `<div class="pg-wrap">${nota ? `<div class="nota"><b>Qué decir:</b>${nota}</div>` : ""}<div class="lienzo"><div class="pagina">
-    <div class="p-cab"><span class="marca">CONSALUD / ASESORÍA DE SALUD</span><span class="fecha">${MESES[new Date().getMonth()]} ${new Date().getFullYear()}</span></div>
+    <div class="p-cab"><img class="logo" src="${LOGO}" alt="Consalud" onerror="this.outerHTML='<span class=marca>consalud</span>'"><span class="fecha">ASESORÍA DE SALUD · ${MESES[new Date().getMonth()]} ${new Date().getFullYear()}</span></div>
     ${contenido}
     <div class="p-pie"><span>${esc(E.firma || E.cat.ejecutiva)} | Asesora de salud</span><span>${nPagina}</span></div>
   </div></div></div>`;
