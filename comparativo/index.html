@@ -63,6 +63,25 @@
   .lista-clientes button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: #fff; padding: 6px 9px; font-size: 13px; cursor: pointer; }
   .lista-clientes button:hover { background: var(--panel-2); }
   .lista-clientes small { color: var(--muted); }
+  .base-box { background: var(--panel-2); border: 1px dashed #b9c7ce; border-radius: 10px; padding: 8px 10px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+  .base-box b { color: var(--navy); }
+  .base-box .chips { margin-top: 4px; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .seg button { border: 1px solid #cdd7dc; background: #fff; border-radius: 8px; padding: 7px 4px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--navy); }
+  .seg button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .dicho { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: start; font-size: 13px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+  .dicho:last-child { border-bottom: 0; }
+  .dicho small { color: var(--muted); }
+  .subir { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .subir input { display: none; }
+  .ficha-actual { background: #eef6f7; border: 1px solid #c6e0e2; border-radius: 12px; padding: 10px 14px; margin: 0 auto 14px; max-width: 1180px; font-size: 13.5px; color: #1f3a44; }
+  .ficha-actual h3 { margin: 0 0 4px; font-size: 14.5px; color: var(--navy); }
+  .ficha-actual ul { margin: 4px 0 0; padding-left: 18px; }
+  .ficha-actual li { margin: 2px 0; }
+  body.modo-cliente .ficha-actual { display: none; }
+  .t-actual td { background: #fff4dc !important; }
+  .dichos-pdf { background: var(--panel); border-radius: 10px; padding: 12px 18px; margin-top: 16px; font-size: 15px; }
+  .dichos-pdf ul { margin: 6px 0 0; padding-left: 20px; }
   .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.5); border-top-color: #fff; border-radius: 50%; animation: g .8s linear infinite; vertical-align: -2px; }
   @keyframes g { to { transform: rotate(360deg); } }
 
@@ -153,7 +172,7 @@
   @page { size: A4 landscape; margin: 0; }
   @media print {
     html, body { height: auto; background: #fff; }
-    .lado, .vista-barra, .nota, .no-print { display: none !important; }
+    .lado, .vista-barra, .nota, .ficha-actual, .no-print { display: none !important; }
     .app { display: block; height: auto; }
     .vista { overflow: visible; padding: 0; }
     .pg-wrap { margin: 0; max-width: none; }
@@ -182,6 +201,18 @@ const COLORES = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];
 const TRAMOS = [ [0, 20, 0.6, 0.6], [20, 25, 0.9, 0.7], [25, 35, 1.0, 0.7], [35, 45, 1.3, 0.9], [45, 55, 1.4, 1.0], [55, 65, 2.0, 1.4], [65, 200, 2.4, 2.2] ];
 const factor = (edad, esCarga) => { const t = TRAMOS.find(([a, b]) => edad >= a && edad < b) || TRAMOS[TRAMOS.length - 1]; return esCarga ? t[3] : t[2]; };
 
+const ISAPRES = ["Banmédica", "Colmena", "Cruz Blanca", "Vida Tres", "Nueva Masvida", "Esencial", "Consalud", "Otra"];
+// Fonasa 2026 (Fonasa / ChileAtiende): tramos por ingreso imponible mensual
+const FONASA = {
+  limiteB: 539000, limiteC: 786940,
+  tramos: {
+    A: "Sin ingresos o carentes de recursos. Copago cero en la red pública (MAI). No puede comprar bonos para atenderse en clínicas privadas.",
+    B: "Ingreso imponible hasta $539.000. Copago cero en la red pública (MAI) y puede comprar bonos en prestadores privados en convenio (MLE), con copago.",
+    C: "Ingreso imponible de $539.001 a $786.940 (con 3 o más cargas pasa al tramo B). Copago cero en la red pública (MAI) y bonos en privados en convenio (MLE), con copago.",
+    D: "Ingreso imponible sobre $786.940. Copago cero en la red pública (MAI) y bonos en privados en convenio (MLE), con copago.",
+  },
+};
+const tramoSugerido = (renta, nCargas) => !renta ? "" : renta <= FONASA.limiteB ? "B" : renta <= FONASA.limiteC ? (nCargas >= 3 ? "B" : "C") : "D";
 const ICONOS = ["🦷", "📱", "🩺", "🧪", "🏥", "💊", "❤️", "⭐"];
 const MESES = ["ENERO","FEBRERO","MARZO","ABRIL","MAYO","JUNIO","JULIO","AGOSTO","SEPTIEMBRE","OCTUBRE","NOVIEMBRE","DICIEMBRE"];
 
@@ -213,13 +244,17 @@ async function llamar(accion, extra = {}) {
 const E = {
   cargando: true, error: "", cat: null,
   clienteId: null, buscar: "",
-  nombre: "", edad: 40, renta: 0, ciudad: "", sistema: "fonasa", isapreActual: "", ufActual: 0,
+  nombre: "", edad: 0, renta: 0, ciudad: "",
   cargas: [],                       // edades
+  base: null,                       // datos de la planilla de referidos: solo referencia, no van al PDF hasta que la ejecutiva los usa
+  actual: { sistema: "", tramo: "", isapre: "", plan: "", pagoUF: 0, hosp: 0, amb: 0, prestador: "", tope: 0, caec: "", urgencia: "", notas: "" },
+  dichos: [],                       // lo que contó el cliente en la llamada: { t, pdf }
+  leyendo: false, lecturaMsg: "", lecturaError: "",
   planes: [],                       // ids elegidos (máx 4)
   preferidas: new Set(), todas: true,
   caso: { tipo: "urgencia pediátrica", monto: 0, texto: "" },
   intereses: "",
-  sec: { ia: true, hosp: true, amb: true, urg: true, ges: true, ben: true },
+  sec: { actual: true, ia: true, hosp: true, amb: true, urg: true, ges: true, ben: true },
   firma: localStorage.getItem(K_FIRMA) || "",
   ia: null, iaCargando: false, iaError: "",
   guardado: "", modoCliente: false,
@@ -232,20 +267,22 @@ function calculos() {
   const c = E.cat; if (!c) return null;
   const p = c.parametros, UF = c.uf;
   const nBen = 1 + E.cargas.length;
-  const sumaFactores = factor(Number(E.edad) || 0, false) + E.cargas.reduce((a, e) => a + factor(Number(e) || 0, true), 0);
+  const faltaEdad = !(Number(E.edad) > 0);
+  const sumaFactores = faltaEdad ? 0 : factor(Number(E.edad), false) + E.cargas.reduce((a, e) => a + factor(Number(e) || 0, true), 0);
   const topeRenta = Number(p.tope_imponible_uf) * UF;
   const rentaImp = Math.min(Number(E.renta) || 0, topeRenta);
   const siete = Math.round(rentaImp * 0.07);
   const sieteUF = siete / UF;
-  const actualPesos = E.sistema === "isapre" && E.ufActual > 0 ? Math.round(E.ufActual * UF) : null;
-  const referencia = actualPesos ?? siete;
-  const opciones = E.planes.map((id, i) => {
+  const a = E.actual;
+  const actualPesos = a.sistema === "isapre" && a.pagoUF > 0 ? Math.round(a.pagoUF * UF) : null;
+  const referencia = actualPesos ?? (a.sistema === "fonasa" && E.renta ? siete : null);
+  const opciones = faltaEdad ? [] : E.planes.map((id, i) => {
     const pl = c.planes.find((x) => x.id === id); if (!pl) return null;
     const totalUF = Math.round((Number(pl.precio_base_uf) * sumaFactores + Number(p.ges_uf) * nBen) * 1000) / 1000;
     const pago = Math.round(totalUF * UF);
-    return { pl, i, color: COLORES[i % 4], base: Number(pl.precio_base_uf), totalUF, pago, adicional: pago - referencia };
+    return { pl, i, color: COLORES[i % 4], base: Number(pl.precio_base_uf), totalUF, pago, adicional: referencia == null ? null : pago - referencia };
   }).filter(Boolean);
-  return { UF, nBen, sumaFactores, siete, sieteUF, rentaImp, topeAplicado: (Number(E.renta) || 0) > topeRenta, actualPesos, referencia, opciones, p };
+  return { faltaEdad, UF, nBen, sumaFactores, siete, sieteUF, rentaImp, topeAplicado: (Number(E.renta) || 0) > topeRenta, actualPesos, referencia, opciones, p };
 }
 
 function clinicas(tipo, opciones) {
@@ -307,28 +344,36 @@ function renderLado() {
         <input type="search" id="buscar" placeholder="Buscar en mis llamados…" value="${esc(E.buscar)}" />
         ${E.buscar || !E.clienteId ? `<div class="lista-clientes">${clientes.map((x) => `<button data-cli="${x.id}">${esc(x.nombre)} <small>${esc([x.isapre_actual, x.renta, x.region].filter(Boolean).join(" · "))}</small></button>`).join("") || `<div style="padding:8px;font-size:13px;color:var(--muted)">Sin resultados. Escribe los datos abajo.</div>`}</div>` : ""}
         <label class="mt">Nombre<input type="text" id="nombre" value="${esc(E.nombre)}" placeholder="Nombre del cliente" /></label>
+        ${baseHTML()}
         <div class="fila3">
-          <label>Edad<input type="number" id="edad" min="0" max="110" value="${esc(E.edad)}" /></label>
-          <label style="grid-column: span 2">Renta imponible<input type="text" inputmode="numeric" id="renta" value="${E.renta ? E.renta.toLocaleString("es-CL") : ""}" placeholder="$" /></label>
+          <label>Edad<input type="number" id="edad" min="0" max="110" value="${E.edad || ""}" placeholder="Años" /></label>
+          <label style="grid-column: span 2">Renta imponible<input type="text" inputmode="numeric" id="renta" value="${E.renta ? E.renta.toLocaleString("es-CL") : ""}" placeholder="$ (si te la dice)" /></label>
         </div>
-        <label class="mt">Ciudad / región<input type="text" id="ciudad" value="${esc(E.ciudad)}" placeholder="Ej.: Temuco, Región de La Araucanía" /></label>
-        <div class="fila">
-          <label>Sistema actual<select id="sistema"><option value="fonasa" ${E.sistema === "fonasa" ? "selected" : ""}>Fonasa</option><option value="isapre" ${E.sistema === "isapre" ? "selected" : ""}>Otra Isapre</option></select></label>
-          ${E.sistema === "isapre" ? `<label>Paga hoy (UF)<input type="number" step="0.001" id="ufActual" value="${E.ufActual || ""}" /></label>` : "<span></span>"}
-        </div>
-        ${E.sistema === "isapre" ? `<label class="mt">¿Cuál Isapre?<input type="text" id="isapreActual" value="${esc(E.isapreActual)}" /></label>` : ""}
+        <label class="mt">Ciudad / región<input type="text" id="ciudad" value="${esc(E.ciudad)}" placeholder="Si te la dice" /></label>
         <div class="mt" style="font-size:12.5px;font-weight:600;color:#34444d">Cargas <span class="hint" style="font-weight:400;color:var(--muted)">(edad de cada una)</span></div>
         ${E.cargas.map((e, i) => `<div class="carga"><input type="number" min="0" max="110" data-carga="${i}" value="${esc(e)}" placeholder="Edad" /><button class="btn btn-sec btn-chico" data-quitar="${i}">Quitar</button></div>`).join("")}
         <button class="link mt" id="addCarga">+ Agregar carga</button>
       </fieldset>
 
       <fieldset>
-        <legend>2. Planes (hasta ${MAX_PLANES})</legend>
+        <legend>2. Su plan actual</legend>
+        <div class="seg">${[["fonasa", "Fonasa"], ["isapre", "Isapre"], ["", "No sé aún"]].map(([v, t]) => `<button data-sist="${v}" class="${E.actual.sistema === v ? "on" : ""}">${t}</button>`).join("")}</div>
+        ${actualHTML()}
+        <div class="mt" style="font-size:12.5px;font-weight:600;color:#34444d">Lo que te contó <span class="hint" style="font-weight:400;color:var(--muted)">(solo lo que dijo el cliente)</span></div>
+        <div class="fila" style="grid-template-columns:1fr auto;margin-top:4px">
+          <input type="text" id="dichoNuevo" placeholder="Ej.: quiere seguir atendiéndose en la Clínica Dávila" />
+          <button class="btn btn-sec btn-chico" id="addDicho">Agregar</button>
+        </div>
+        ${E.dichos.map((d, i) => `<div class="dicho"><input type="checkbox" data-dpdf="${i}" ${d.pdf ? "checked" : ""} title="Incluir en el PDF" /><span>${esc(d.t)} <small>${d.pdf ? "· va en el PDF" : "· solo para ti"}</small></span><button class="link" data-dquitar="${i}">Quitar</button></div>`).join("")}
+      </fieldset>
+
+      <fieldset>
+        <legend>3. Planes Consalud a ofrecer <span class="hint" style="font-weight:400;color:var(--muted)">(2 o 3 es lo ideal, máx. ${MAX_PLANES})</span></legend>
         <div id="planes">${planesHTML()}</div>
       </fieldset>
 
       <fieldset>
-        <legend>3. Lo que le importa</legend>
+        <legend>4. Lo que le importa</legend>
         <div style="font-size:12.5px;font-weight:600;color:#34444d">Clínicas preferidas</div>
         <div class="chips">${clinicasTodas.map((k) => `<button class="chip ${E.preferidas.has(k) ? "on" : ""}" data-clin="${esc(k)}">${E.preferidas.has(k) ? "★ " : ""}${esc(k.replace(/^Clínica /, ""))}</button>`).join("")}</div>
         ${E.preferidas.size ? `<label class="check mt"><input type="checkbox" id="todas" ${E.todas ? "checked" : ""}/> Mostrar también las otras clínicas</label>` : ""}
@@ -345,24 +390,69 @@ function renderLado() {
       </fieldset>
 
       <fieldset>
-        <legend>4. Secciones del PDF</legend>
+        <legend>5. Secciones del PDF</legend>
         <div class="secciones">
-          ${[["ia", "Lo que más le conviene (IA)"], ["hosp", "Cobertura hospitalaria"], ["amb", "Cobertura ambulatoria"], ["urg", "Urgencias y pediatría"], ["ges", "GES, CAEC y topes"], ["ben", "Beneficios Consalud"]]
+          ${[["actual", "Su plan actual vs. alternativas"], ["ia", "Lo que más le conviene (IA)"], ["hosp", "Cobertura hospitalaria"], ["amb", "Cobertura ambulatoria"], ["urg", "Urgencias y pediatría"], ["ges", "GES, CAEC y topes"], ["ben", "Beneficios Consalud"]]
             .map(([k, t]) => `<label class="check"><input type="checkbox" data-sec="${k}" ${E.sec[k] ? "checked" : ""}/> ${t}</label>`).join("")}
         </div>
         <label class="mt">Firma del PDF<input type="text" id="firma" value="${esc(E.firma || c.ejecutiva)}" placeholder="Tu nombre y apellido" /></label>
       </fieldset>
     </div>
     <div class="lado-pie">
-      <button class="btn btn-ia" id="btnIA" ${E.iaCargando || !E.planes.length ? "disabled" : ""}>${E.iaCargando ? '<span class="spinner"></span> Pensando…' : E.ia ? "✨ Volver a personalizar con IA" : "✨ Personalizar con IA"}</button>
+      <button class="btn btn-ia" id="btnIA" ${E.iaCargando || !E.planes.length || !E.edad ? "disabled" : ""}>${E.iaCargando ? '<span class="spinner"></span> Pensando…' : E.ia ? "✨ Volver a personalizar con IA" : "✨ Personalizar con IA"}</button>
       ${E.iaError ? `<div class="error">${esc(E.iaError)}</div>` : ""}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <button class="btn btn-pri" id="btnPDF" ${E.planes.length ? "" : "disabled"}>Descargar PDF</button>
-        <button class="btn btn-sec" id="btnWsp" ${E.planes.length ? "" : "disabled"}>Copiar WhatsApp</button>
+        <button class="btn btn-pri" id="btnPDF" ${E.planes.length && E.edad ? "" : "disabled"}>Descargar PDF</button>
+        <button class="btn btn-sec" id="btnWsp" ${E.planes.length && E.edad ? "" : "disabled"}>Copiar WhatsApp</button>
       </div>
       ${E.guardado ? `<div class="ok">${esc(E.guardado)}</div>` : ""}
     </div>`;
   conectarLado();
+}
+
+function baseHTML() {
+  const b = E.base; if (!b) return "";
+  const items = [];
+  if (b.edad && !E.edad) items.push(["edad", `Edad ${b.edad}`]);
+  if (b.renta && !E.renta) items.push(["renta", `Renta ${pesos(b.renta)}`]);
+  if (b.region && !E.ciudad) items.push(["region", b.region]);
+  if (b.cargas && !E.cargas.length) items.push(["cargas", `${b.cargas} ${plural(b.cargas, "carga", "cargas")}`]);
+  if (b.isapre && !E.actual.sistema) items.push(["isapre", b.isapre]);
+  if (!items.length) return "";
+  return `<div class="base-box"><b>En la base dice:</b> no se usa hasta que el cliente te lo confirme. Si te lo confirma, tócalo.
+    <div class="chips">${items.map(([k, t]) => `<button class="chip" data-base="${k}">✓ ${esc(t)}</button>`).join("")}</div></div>`;
+}
+
+function actualHTML() {
+  const a = E.actual;
+  if (a.sistema === "fonasa") {
+    const sug = tramoSugerido(E.renta, E.cargas.length);
+    return `<label class="mt">Tramo <span class="hint">${sug && !a.tramo ? `(con la renta que dio sería tramo ${sug})` : "(si lo sabe)"}</span>
+      <select id="tramo"><option value="">No sabe</option>${["A", "B", "C", "D"].map((t) => `<option ${a.tramo === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
+  }
+  if (a.sistema !== "isapre") return "";
+  const n = (id, v, ph, paso = "1") => `<input type="number" step="${paso}" id="${id}" value="${v || ""}" placeholder="${ph}" />`;
+  return `
+    <div class="fila">
+      <label>Isapre<select id="aIsapre"><option value="">¿Cuál?</option>${ISAPRES.map((x) => `<option ${a.isapre === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+      <label>Paga hoy (UF)${n("aPago", a.pagoUF, "Ej.: 4,5", "0.001")}</label>
+    </div>
+    <label class="mt">Nombre del plan <span class="hint">(si lo sabe)</span><input type="text" id="aPlan" value="${esc(a.plan)}" /></label>
+    <div class="fila3">
+      <label>Hospitalaria %${n("aHosp", a.hosp, "%")}</label>
+      <label>Ambulatoria %${n("aAmb", a.amb, "%")}</label>
+      <label>Tope anual UF${n("aTope", a.tope, "UF")}</label>
+    </div>
+    <div class="fila">
+      <label>Clínica preferente<input type="text" id="aPrest" value="${esc(a.prestador)}" placeholder="Si la nombra" /></label>
+      <label>CAEC<select id="aCaec"><option value="">No sabe</option><option value="si" ${a.caec === "si" ? "selected" : ""}>Sí</option><option value="no" ${a.caec === "no" ? "selected" : ""}>No</option></select></label>
+    </div>
+    <label class="mt">Copago de urgencia <span class="hint">(como lo diga)</span><input type="text" id="aUrg" value="${esc(a.urgencia)}" /></label>
+    <div class="mt" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <label class="subir btn btn-sec btn-chico">${E.leyendo ? '<span class="spinner" style="border-color:rgba(18,48,61,.3);border-top-color:#12303d"></span> Leyendo…' : "📄 Leer foto o PDF de su plan"}<input type="file" id="aArchivo" accept="image/png,image/jpeg,image/webp,application/pdf" ${E.leyendo ? "disabled" : ""} /></label>
+      <span class="hint" style="font-size:12px;color:var(--muted)">Si el cliente te mandó su plan por WhatsApp</span>
+    </div>
+    ${E.lecturaMsg ? `<div class="ok mt">${esc(E.lecturaMsg)}</div>` : ""}${E.lecturaError ? `<div class="error">${esc(E.lecturaError)}</div>` : ""}`;
 }
 
 function planesHTML() {
@@ -372,6 +462,7 @@ function planesHTML() {
     const o = k && k.opciones.find((x) => x.pl.id === pl.id);
     let precio = "";
     if (o) precio = pesos(o.pago);
+    else if (k && k.faltaEdad) precio = "falta edad";
     else if (k) { const t = Math.round((pl.precio_base_uf * k.sumaFactores + k.p.ges_uf * k.nBen) * 1000) / 1000; precio = pesos(t * k.UF); }
     return `<label class="plan-op"><input type="checkbox" data-plan="${pl.id}" ${on ? "checked" : ""} ${!on && E.planes.length >= MAX_PLANES ? "disabled" : ""}/>
       <span>${esc(pl.nombre_corto)}<small>${esc(pl.nombre_plan)}${pl.zona ? " · " + esc(pl.zona) : ""}</small></span><span class="precio">${precio}</span></label>`;
@@ -399,12 +490,30 @@ function conectarLado() {
   document.querySelectorAll("[data-cli]").forEach((el) => el.onclick = () => elegirCliente(el.dataset.cli));
   on("nombre", "input", (e) => { E.nombre = e.target.value; cambio(); });
   on("edad", "input", (e) => { E.edad = Number(e.target.value) || 0; cambio(); });
+  on("edad", "change", () => cambio(true));
+  on("renta", "change", () => { if (E.actual.sistema === "fonasa") cambio(true); });
   on("renta", "input", (e) => { E.renta = numero(e.target.value); cambio(); });
   on("renta", "blur", (e) => { e.target.value = E.renta ? E.renta.toLocaleString("es-CL") : ""; });
   on("ciudad", "input", (e) => { E.ciudad = e.target.value; cambio(); });
-  on("sistema", "change", (e) => { E.sistema = e.target.value; cambio(true); });
-  on("ufActual", "input", (e) => { E.ufActual = Number(String(e.target.value).replace(",", ".")) || 0; cambio(); });
-  on("isapreActual", "input", (e) => { E.isapreActual = e.target.value; cambio(); });
+  document.querySelectorAll("[data-sist]").forEach((el) => el.onclick = () => { E.actual.sistema = el.dataset.sist; E.ia = null; cambio(true); });
+  document.querySelectorAll("[data-base]").forEach((el) => el.onclick = () => usarBase(el.dataset.base));
+  on("tramo", "change", (e) => { E.actual.tramo = e.target.value; cambio(); });
+  const num = (v) => Number(String(v).replace(",", ".")) || 0;
+  on("aIsapre", "change", (e) => { E.actual.isapre = e.target.value; cambio(); });
+  on("aPago", "input", (e) => { E.actual.pagoUF = num(e.target.value); cambio(); });
+  on("aPlan", "input", (e) => { E.actual.plan = e.target.value; cambio(); });
+  on("aHosp", "input", (e) => { E.actual.hosp = num(e.target.value); cambio(); });
+  on("aAmb", "input", (e) => { E.actual.amb = num(e.target.value); cambio(); });
+  on("aTope", "input", (e) => { E.actual.tope = num(e.target.value); cambio(); });
+  on("aPrest", "input", (e) => { E.actual.prestador = e.target.value; cambio(); });
+  on("aCaec", "change", (e) => { E.actual.caec = e.target.value; cambio(); });
+  on("aUrg", "input", (e) => { E.actual.urgencia = e.target.value; cambio(); });
+  on("aArchivo", "change", (e) => leerPlan(e.target.files && e.target.files[0]));
+  const agregarDicho = () => { const el = $("#dichoNuevo"); const t = (el.value || "").trim(); if (!t) return; E.dichos.push({ t: t.slice(0, 200), pdf: true }); E.ia = null; cambio(true); setTimeout(() => $("#dichoNuevo")?.focus(), 0); };
+  on("addDicho", "click", agregarDicho);
+  on("dichoNuevo", "keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); agregarDicho(); } });
+  document.querySelectorAll("[data-dpdf]").forEach((el) => el.onchange = () => { E.dichos[Number(el.dataset.dpdf)].pdf = el.checked; cambio(true); });
+  document.querySelectorAll("[data-dquitar]").forEach((el) => el.onclick = () => { E.dichos.splice(Number(el.dataset.dquitar), 1); cambio(true); });
   document.querySelectorAll("[data-carga]").forEach((el) => el.oninput = () => { E.cargas[Number(el.dataset.carga)] = Number(el.value) || 0; cambio(); });
   document.querySelectorAll("[data-quitar]").forEach((el) => el.onclick = () => { E.cargas.splice(Number(el.dataset.quitar), 1); cambio(true); });
   on("addCarga", "click", () => { E.cargas.push(5); cambio(true); setTimeout(() => { const l = document.querySelectorAll("[data-carga]"); l[l.length - 1]?.select(); }, 0); });
@@ -425,17 +534,63 @@ function conectarLado() {
 
 function elegirCliente(id) {
   const x = (E.cat.clientes || []).find((c) => c.id === id); if (!x) return;
+  // Solo se llena el nombre. Lo demás de la base queda como referencia hasta que el cliente lo confirme.
   E.clienteId = x.id; E.buscar = ""; E.ia = null;
   E.nombre = x.nombre || "";
-  const edad = numero(x.edad); if (edad > 0 && edad < 110) E.edad = edad;
-  const renta = numero(x.renta); E.renta = renta > 50000 ? renta : 0;
-  E.ciudad = x.region || "";
-  const sist = sinTildes(x.isapre_actual);
-  if (sist && !sist.includes("fonasa")) { E.sistema = "isapre"; E.isapreActual = x.isapre_actual; } else { E.sistema = "fonasa"; }
-  const nCargas = numero(x.cargas);
-  E.cargas = nCargas > 0 && nCargas < 10 ? Array(nCargas).fill(5) : [];
-  if (!E.planes.length) E.planes = (E.cat.planes || []).slice(0, MAX_PLANES).map((p) => p.id);
+  E.edad = 0; E.renta = 0; E.ciudad = ""; E.cargas = []; E.dichos = []; E.caso = { tipo: "urgencia pediátrica", monto: 0, texto: "" }; E.intereses = "";
+  E.actual = { sistema: "", tramo: "", isapre: "", plan: "", pagoUF: 0, hosp: 0, amb: 0, prestador: "", tope: 0, caec: "", urgencia: "", notas: "" };
+  E.lecturaMsg = E.lecturaError = "";
+  const edad = numero(x.edad), renta = numero(x.renta), cargas = numero(x.cargas);
+  E.base = {
+    edad: edad > 0 && edad < 110 ? edad : 0,
+    renta: renta > 50000 ? renta : 0,
+    region: x.region || "",
+    cargas: cargas > 0 && cargas < 10 ? cargas : 0,
+    isapre: x.isapre_actual || "",
+  };
+  if (!E.planes.length) E.planes = (E.cat.planes || []).slice(0, 3).map((p) => p.id);
   cambio(true);
+}
+
+function usarBase(k) {
+  const b = E.base; if (!b) return;
+  if (k === "edad") E.edad = b.edad;
+  if (k === "renta") E.renta = b.renta;
+  if (k === "region") E.ciudad = b.region;
+  if (k === "cargas") E.cargas = Array(b.cargas).fill(5);
+  if (k === "isapre") {
+    if (sinTildes(b.isapre).includes("fonasa")) E.actual.sistema = "fonasa";
+    else { E.actual.sistema = "isapre"; const m = ISAPRES.find((i) => sinTildes(b.isapre).includes(sinTildes(i))); E.actual.isapre = m || "Otra"; }
+  }
+  E.ia = null; cambio(true);
+}
+
+async function leerPlan(archivo) {
+  if (!archivo) return;
+  E.lecturaMsg = E.lecturaError = "";
+  if (archivo.size > 5 * 1024 * 1024) { E.lecturaError = "El archivo pesa más de 5 MB. Prueba con una foto o un PDF más liviano."; renderLado(); return; }
+  E.leyendo = true; renderLado();
+  try {
+    const b64 = await new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = mal; r.readAsDataURL(archivo); });
+    const { plan } = await llamar("leer_plan", { archivo: b64, tipo: archivo.type });
+    const a = E.actual, p = plan || {};
+    const llenados = [];
+    const pon = (campo, valor, nombre) => { if (valor && !a[campo]) { a[campo] = valor; llenados.push(nombre); } };
+    if (p.isapre) { const m = ISAPRES.find((i) => sinTildes(p.isapre).includes(sinTildes(i))); pon("isapre", m || "Otra", "Isapre"); }
+    pon("plan", String(p.plan || "").slice(0, 80), "plan");
+    pon("pagoUF", Number(p.pago_uf) || 0, "precio");
+    pon("hosp", Number(p.hospitalaria_pct) || 0, "hospitalaria");
+    pon("amb", Number(p.ambulatoria_pct) || 0, "ambulatoria");
+    pon("prestador", String(p.prestador || "").slice(0, 80), "clínica");
+    pon("tope", Number(p.tope_anual_uf) || 0, "tope");
+    pon("caec", p.caec === "si" || p.caec === "no" ? p.caec : "", "CAEC");
+    pon("urgencia", String(p.urgencia || "").slice(0, 80), "urgencia");
+    if (p.notas) a.notas = String(p.notas).slice(0, 160);
+    E.lecturaMsg = llenados.length ? `Leí: ${llenados.join(", ")}. Revisa que esté bien antes de seguir.` : "No encontré datos claros en el archivo. Escríbelos a mano.";
+    E.ia = null;
+  } catch (e) {
+    E.lecturaError = e.message;
+  } finally { E.leyendo = false; cambio(true); }
 }
 
 // ======================================================================
@@ -457,12 +612,16 @@ function renderVista() {
   const k = calculos();
   nPagina = 0;
   if (!k || !k.opciones.length) {
-    vista.innerHTML = `<div class="centro-msg" style="margin-top:12vh"><h2>Arma el comparativo</h2><p>Elige un cliente de tus llamados (o escribe sus datos) y marca hasta ${MAX_PLANES} planes. La vista previa se actualiza al instante mientras hablas con el cliente.</p></div>`;
+    vista.innerHTML = fichaActual(k) + (k && k.faltaEdad && E.planes.length
+      ? `<div class="centro-msg" style="margin-top:8vh"><h2>Falta la edad</h2><p>Pregúntale su edad (y la de sus cargas): el precio de cada plan depende de eso.</p></div>`
+      : `<div class="centro-msg" style="margin-top:8vh"><h2>Arma el comparativo</h2><p>Elige un cliente de tus llamados (o escribe su nombre), anota lo que te cuenta y marca 2 o 3 planes. La vista previa se actualiza al instante mientras hablas.</p></div>`);
     return;
   }
   const html = [];
   html.push(`<div class="vista-barra"><span>Vista previa del PDF del cliente · las notas amarillas son solo para ti y no salen en el PDF</span><span style="display:flex;gap:10px;align-items:center">${k.opciones.length} ${plural(k.opciones.length, "plan", "planes")} · ${k.nBen} ${plural(k.nBen, "beneficiario", "beneficiarios")} <button class="toggle-cliente ${E.modoCliente ? "on" : ""}" id="modoCliente" title="Oculta tus notas si vas a compartir pantalla con el cliente">${E.modoCliente ? "Mostrar mis notas" : "Compartir pantalla: ocultar notas"}</button></span></div>`);
+  html.push(fichaActual(k));
   html.push(paginaResumen(k));
+  if (E.sec.actual && E.actual.sistema) html.push(paginaActual(k));
   if (E.sec.ia && E.ia) html.push(paginaIA(k));
   if (E.sec.hosp) html.push(paginaCobertura(k, "hospitalaria", "Cobertura hospitalaria", "Cirugías y hospitalizaciones por clínica"));
   if (E.sec.amb) html.push(paginaCobertura(k, "ambulatoria", "Cobertura ambulatoria", "Consultas, exámenes, imágenes y procedimientos por clínica"));
@@ -485,35 +644,136 @@ function paginaResumen(k) {
   const cargasTxt = E.cargas.length ? (E.cargas.length === 1 ? `Una carga de ${E.cargas[0]} ${plural(E.cargas[0], "año", "años")}` : `${E.cargas.length} cargas (${E.cargas.join(", ")} años)`) : "Sin cargas";
   const sub = [E.edad ? `${E.edad} años` : "", cargasTxt, E.ciudad].filter(Boolean).map(esc).join(" · ");
   const reco = recomendadoId();
+  const a = E.actual;
+  const nombreActual = a.sistema === "isapre" ? [a.isapre && a.isapre !== "Otra" ? a.isapre : "Tu Isapre", a.plan].filter(Boolean).join(" · ") : `Fonasa${a.tramo ? " tramo " + a.tramo : ""}`;
   const linea2 = k.actualPesos != null
-    ? `${esc(E.isapreActual || "Plan actual")}: ${pesos(k.actualPesos)} (${uf(E.ufActual)} UF)`
-    : `Fonasa actual / 7% legal: ${pesos(k.siete)} (${uf(k.sieteUF)} UF aprox.)`;
-  const refTxt = k.actualPesos != null ? "Diferencia con su plan actual" : "Adicional al 7%";
+    ? `Tu plan actual (${esc(nombreActual)}): ${pesos(k.actualPesos)} al mes (${uf(a.pagoUF)} UF)`
+    : a.sistema === "fonasa" && E.renta ? `${esc(nombreActual)}: tu 7% legal es ${pesos(k.siete)} al mes (${uf(k.sieteUF)} UF aprox.)`
+    : a.sistema === "fonasa" ? `Hoy estás en ${esc(nombreActual)}` : "";
+  const refTxt = k.actualPesos != null ? "Diferencia con tu plan actual" : "Adicional a tu 7%";
+  const conRef = k.referencia != null;
   const n = k.opciones.length;
   const barato = [...k.opciones].sort((a, b) => a.pago - b.pago)[0];
   const contenido = `
     <div class="p-titulo">${esc(E.nombre || "Cliente")} | Comparativo de salud</div>
     <div class="p-sub">${sub}</div>
-    <div class="caja">
-      ${E.renta ? `<div class="renta1">Renta imponible mensual estimada: ${pesos(E.renta)}${k.topeAplicado ? ` (tope imponible ${uf(k.p.tope_imponible_uf, 1)} UF)` : ""}</div>` : ""}
-      <div class="renta2">${linea2}</div>
-    </div>
+    ${E.renta || linea2 ? `<div class="caja">
+      ${E.renta ? `<div class="renta1">Renta imponible mensual: ${pesos(E.renta)}${k.topeAplicado ? ` (tope imponible ${uf(k.p.tope_imponible_uf, 1)} UF)` : ""}</div>` : ""}
+      ${linea2 ? `<div class="renta2">${linea2}</div>` : ""}
+    </div>` : ""}
     <div class="tarjetas" style="grid-template-columns: repeat(${n}, 1fr)">
       ${k.opciones.map((o) => `<div class="tarjeta ${reco === o.pl.id ? "reco" : ""}">${reco === o.pl.id ? '<span class="sello">RECOMENDADO</span>' : ""}
         <div class="t1">${esc(o.pl.nombre_corto)}</div><div class="t2">${esc(o.pl.nombre_plan)}</div><div class="t3">${esc(o.pl.codigo || "")}</div>
         <div class="t4">${pesos(o.pago)}</div><div class="t5">${uf(o.totalUF)} UF / plan + GES</div></div>`).join("")}
     </div>
-    <table class="p-tabla"><thead><tr><th>Alternativa</th><th>Base UF</th><th>Total UF</th><th>Pago mensual</th><th>${refTxt}</th></tr></thead><tbody>
+    <table class="p-tabla"><thead><tr><th>Alternativa</th><th>Base UF</th><th>Total UF</th><th>Pago mensual</th>${conRef ? `<th>${refTxt}</th>` : ""}</tr></thead><tbody>
       ${k.actualPesos != null
-        ? `<tr><td>${esc(E.isapreActual || "Plan actual")}</td><td>—</td><td>${uf(E.ufActual)}</td><td>${pesos(k.actualPesos)}</td><td>—</td></tr>`
-        : `<tr><td>Fonasa actual</td><td>—</td><td>${uf(k.sieteUF)}</td><td>${pesos(k.siete)}</td><td>—</td></tr>`}
-      ${k.opciones.map((o) => `<tr><td>${esc(o.pl.nombre_corto)}</td><td>${uf(o.base)}</td><td>${uf(o.totalUF)}</td><td>${pesos(o.pago)}</td><td>${o.adicional > 0 ? pesos(o.adicional) : o.adicional < 0 ? "−" + pesos(-o.adicional) : "$0"}</td></tr>`).join("")}
+        ? `<tr class="t-actual"><td>${esc(nombreActual)} (actual)</td><td>—</td><td>${uf(a.pagoUF)}</td><td>${pesos(k.actualPesos)}</td><td>—</td></tr>`
+        : conRef ? `<tr class="t-actual"><td>${esc(nombreActual)} (7% actual)</td><td>—</td><td>${uf(k.sieteUF)}</td><td>${pesos(k.siete)}</td><td>—</td></tr>` : ""}
+      ${k.opciones.map((o) => `<tr><td>${esc(o.pl.nombre_corto)}</td><td>${uf(o.base)}</td><td>${uf(o.totalUF)}</td><td>${pesos(o.pago)}</td>${conRef ? `<td>${o.adicional > 0 ? "+" + pesos(o.adicional) : o.adicional < 0 ? "−" + pesos(-o.adicional) : "$0"}</td>` : ""}</tr>`).join("")}
     </tbody></table>
     <div class="p-nota">UF referencial utilizada: $${k.UF.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}. Precios para ${E.cargas.length ? `titular y ${E.cargas.length} ${plural(E.cargas.length, "carga", "cargas")}` : "titular"}; sin seguros opcionales. Valores referenciales sujetos a evaluación de la Isapre.</div>`;
   const nota = ul([
-    k.actualPesos == null && E.renta ? `"Hoy en Fonasa ya pagas tu 7%: <b>${pesos(k.siete)}</b> al mes."` : k.actualPesos != null ? `"Hoy pagas <b>${pesos(k.actualPesos)}</b> en ${esc(E.isapreActual || "tu Isapre")}."` : "Pregúntale su renta imponible para mostrarle su 7%.",
-    `"Con <b>${esc(barato.pl.nombre_corto)}</b> pagarías ${pesos(barato.pago)}${barato.adicional > 0 ? `, o sea <b>${pesos(barato.adicional)} más al mes</b>` : ""}${E.cargas.length ? ", incluyendo a tu carga" : ""}."`,
+    k.actualPesos != null ? `"Hoy pagas <b>${pesos(k.actualPesos)}</b> en ${esc(nombreActual)}."` : a.sistema === "fonasa" && E.renta ? `"Hoy en Fonasa ya pagas tu 7%: <b>${pesos(k.siete)}</b> al mes."` : !a.sistema ? "Pregúntale si está en Fonasa o en una Isapre y cuánto paga." : a.sistema === "isapre" ? "Pregúntale cuánto paga hoy (en UF o pesos) para mostrarle la diferencia." : "Si te dice su renta, se calcula su 7% y la diferencia con cada plan.",
+    `"Con <b>${esc(barato.pl.nombre_corto)}</b> pagarías ${pesos(barato.pago)}${barato.adicional > 0 ? `, o sea <b>${pesos(barato.adicional)} más al mes</b>` : barato.adicional != null && barato.adicional < 0 ? `, <b>${pesos(-barato.adicional)} menos</b> que hoy` : ""}${E.cargas.length ? ", incluyendo a tu carga" : ""}."`,
     n > 1 ? `Diferencia entre la opción más barata y la más completa: <b>${pesos(Math.max(...k.opciones.map((o) => o.pago)) - barato.pago)}</b> al mes.` : "",
+  ]);
+  return pagina(contenido, nota);
+}
+
+// Clínica de referencia para comparar: la que nombró el cliente (si está en los planes), si no su preferida
+function clinicaRef() {
+  const todas = todasLasClinicas();
+  const dijo = sinTildes(E.actual.prestador).replace(/^clinica\s+/, "").trim();
+  if (dijo) { const m = todas.find((c) => sinTildes(c).includes(dijo) || dijo.includes(sinTildes(c).replace(/^clinica\s+/, ""))); if (m) return m; }
+  return [...E.preferidas][0] || "";
+}
+function coberturaEn(pl, tipo, clinica) {
+  const filas = pl[tipo] || [];
+  if (clinica) { const r = filas.find((x) => x.prestador === clinica); if (r && r.pct) return { pct: r.pct, prestador: r.prestador }; }
+  const mejor = [...filas].filter((x) => x.pct).sort((a, b) => b.pct - a.pct)[0];
+  return mejor ? { pct: mejor.pct, prestador: mejor.prestador } : null;
+}
+
+// Ficha en pantalla (no va al PDF): lo que se sabe del plan actual y qué preguntar
+function fichaActual(k) {
+  const a = E.actual; const items = [];
+  let titulo = "Su plan actual";
+  if (!a.sistema) {
+    items.push("Pregúntale: <b>¿está en Fonasa o en una Isapre?</b> y cuánto paga hoy.");
+  } else if (a.sistema === "fonasa") {
+    const t = a.tramo || tramoSugerido(E.renta, E.cargas.length);
+    titulo = `Fonasa${a.tramo ? " tramo " + a.tramo : t ? ` (con su renta sería tramo ${t})` : ""}`;
+    if (t) items.push(esc(FONASA.tramos[t]));
+    else items.push("Todos los tramos: copago cero en la red pública (MAI). Tramos B, C y D pueden comprar bonos en clínicas privadas en convenio (MLE), con copago. El tramo A no.");
+    items.push("Fonasa no tiene CAEC ni tope de gasto en clínica privada. Lo que suma la Isapre: clínica privada con % conocido, tope anual y CAEC.");
+    items.push("Pregúntale: ¿se atiende en consultorio u hospital, o compra bonos en clínicas? ¿Ha tenido que esperar por una atención?");
+    if (!E.renta) items.push("Si te dice su renta, se calcula su 7% y la diferencia exacta con cada plan.");
+  } else {
+    titulo = `Isapre${a.isapre ? ": " + esc(a.isapre) : ""}${a.plan ? " · " + esc(a.plan) : ""}`;
+    const falta = [];
+    if (!a.pagoUF) falta.push("cuánto paga (UF o pesos)");
+    if (!a.prestador) falta.push("en qué clínica se atiende");
+    if (!a.hosp) falta.push("% hospitalario");
+    if (!a.tope) falta.push("tope anual");
+    if (!a.caec) falta.push("si tiene CAEC");
+    if (falta.length) items.push(`Pregúntale: ${falta.join(", ")}. Lo que no te diga, no sale en el PDF.`);
+    if (a.notas) items.push(`Del documento: ${esc(a.notas)}`);
+    // Comparación honesta con cada plan
+    const ref = clinicaRef();
+    (k ? k.opciones : []).forEach((o) => {
+      const dif = []; 
+      if (o.adicional != null) dif.push(o.adicional > 0 ? `cuesta <b>${pesos(o.adicional)} más</b>` : `cuesta <b>${pesos(-o.adicional)} menos</b>`);
+      const h = coberturaEn(o.pl, "hospitalaria", ref), am = coberturaEn(o.pl, "ambulatoria", ref);
+      if (a.hosp && h) dif.push(a.hosp > h.pct ? `<b>su plan cubre más</b> en hospitalaria (${a.hosp}% vs ${h.pct}%)` : a.hosp < h.pct ? `cubre más en hospitalaria (${h.pct}% vs ${a.hosp}%)` : "misma hospitalaria");
+      if (a.amb && am) dif.push(a.amb > am.pct ? `<b>su plan cubre más</b> en ambulatoria (${a.amb}% vs ${am.pct}%)` : a.amb < am.pct ? `cubre más en ambulatoria (${am.pct}% vs ${a.amb}%)` : "misma ambulatoria");
+      if (a.tope && o.pl.tope_general_anual_uf) dif.push(Number(o.pl.tope_general_anual_uf) > a.tope ? `tope más alto (${Number(o.pl.tope_general_anual_uf).toLocaleString("es-CL")} vs ${a.tope.toLocaleString("es-CL")} UF)` : Number(o.pl.tope_general_anual_uf) < a.tope ? `<b>su tope es más alto</b> (${a.tope.toLocaleString("es-CL")} vs ${Number(o.pl.tope_general_anual_uf).toLocaleString("es-CL")} UF)` : "mismo tope");
+      if (dif.length) items.push(`${esc(o.pl.nombre_corto)}: ${dif.join(", ")}.`);
+    });
+    if ((k ? k.opciones : []).some(() => true) && items.some((t) => t.includes("su plan cubre más") || t.includes("su tope es más alto"))) items.push("Donde su plan es mejor, dilo tú primero y explica qué gana a cambio. Eso da confianza.");
+  }
+  return `<div class="ficha-actual"><h3>${titulo} <span style="font-weight:400;color:var(--muted);font-size:12.5px">· solo para ti, no sale en el PDF</span></h3><ul>${items.map((t) => `<li>${t}</li>`).join("")}</ul></div>`;
+}
+
+// Página del PDF: su plan actual frente a las alternativas (solo con lo que el cliente dijo)
+function paginaActual(k) {
+  const a = E.actual, UF = k.UF;
+  const ref = clinicaRef();
+  const fonasa = a.sistema === "fonasa";
+  const tramo = a.tramo;
+  const nombreActual = fonasa ? `Fonasa${tramo ? " tramo " + tramo : ""}` : [a.isapre && a.isapre !== "Otra" ? a.isapre : "Tu Isapre", a.plan].filter(Boolean).join(" · ");
+  const SD = '<span style="color:#9aa6ac">—</span>';
+  const cob = (o, tipo) => { const c = coberturaEn(o.pl, tipo, ref); return c ? `${c.pct}% en ${esc(c.prestador.replace(/^Clínica /, ""))}` : SD; };
+  const urg = (o) => { const u = o.pl.urgencia || {}; return u.simple_uf != null ? `Simple ${pesos(u.simple_uf * UF)} · compleja ${pesos(u.compleja_uf * UF)}` : SD; };
+  const actual = {
+    pago: fonasa ? (E.renta ? `${pesos(k.siete)} (7%)` : "7% de tu renta") : a.pagoUF ? `${pesos(a.pagoUF * UF)} (${uf(a.pagoUF)} UF)` : SD,
+    hosp: fonasa ? (tramo === "A" ? "Red pública, sin copago" : "Red pública sin copago; clínicas en convenio con bono y copago") : a.hosp ? `${a.hosp}%${a.prestador ? " en " + esc(a.prestador) : ""}` : SD,
+    amb: fonasa ? (tramo === "A" ? "Red pública, sin copago" : "Red pública sin copago; bonos en convenio con copago") : a.amb ? `${a.amb}%${a.prestador && !a.hosp ? " en " + esc(a.prestador) : ""}` : SD,
+    tope: fonasa ? "No aplica" : a.tope ? `${a.tope.toLocaleString("es-CL")} UF` : SD,
+    caec: fonasa ? "No tiene" : a.caec === "si" ? "Sí" : a.caec === "no" ? "No tiene" : SD,
+    urg: fonasa ? "Red pública, sin copago" : a.urgencia ? esc(a.urgencia) : SD,
+  };
+  const filas = [
+    ["Pago mensual", actual.pago, (o) => pesos(o.pago)],
+    [`Hospitalaria${ref ? "" : " (mejor clínica)"}`, actual.hosp, (o) => cob(o, "hospitalaria")],
+    [`Ambulatoria${ref ? "" : " (mejor clínica)"}`, actual.amb, (o) => cob(o, "ambulatoria")],
+    ["Tope anual por persona", actual.tope, (o) => o.pl.tope_general_anual_uf ? `${Number(o.pl.tope_general_anual_uf).toLocaleString("es-CL")} UF` : "Ver contrato"],
+    ["CAEC (enfermedades caras)", actual.caec, () => `Sí · deducible máx. ${uf(k.p.caec_deducible_uf, 0)} UF`],
+    ["Urgencia adulto", actual.urg, urg],
+  ];
+  const dichos = E.dichos.filter((d) => d.pdf).slice(0, 6);
+  const fs = k.opciones.length >= 4 ? 13 : 14.5;
+  const contenido = `
+    <div class="p-titulo">Tu plan actual y las alternativas</div>
+    <div class="p-sub">Comparado con lo que nos contaste${ref ? ` · coberturas en ${esc(ref)}` : ""}</div>
+    <table class="p-tabla" style="font-size:${fs}px;margin-top:8px"><thead><tr><th></th><th style="background:#b26b00">${esc(nombreActual)}</th>${k.opciones.map((o) => `<th>${esc(o.pl.nombre_corto)}</th>`).join("")}</tr></thead><tbody>
+      ${filas.map(([t, act, f]) => `<tr><td>${t}</td><td style="background:#fff4dc">${act}</td>${k.opciones.map((o) => `<td>${f(o)}</td>`).join("")}</tr>`).join("")}
+    </tbody></table>
+    ${dichos.length ? `<div class="dichos-pdf"><b>Lo que nos contaste</b><ul>${dichos.map((d) => `<li>${esc(d.t)}</li>`).join("")}</ul></div>` : ""}
+    <div class="p-nota">${fonasa ? "Información de Fonasa según su clasificación por tramos vigente (Fonasa / ChileAtiende). " : `"—" = dato de tu plan actual que no revisamos juntos. `}Coberturas Consalud preferentes, con topes por prestación. Valores referenciales sujetos a evaluación de la Isapre.</div>`;
+  const nota = ul([
+    fonasa ? "Compara con calma: en la red pública Fonasa es gratis. Lo que ofrece la Isapre es elegir clínica, saber cuánto cubre y tener tope y CAEC." : "Las celdas con — son datos que no te dio: si te los dice, anótalos y se actualiza solo.",
+    dichos.length ? "Lee con él \"Lo que nos contaste\" para confirmar que entendiste bien." : "Anota en \"Lo que te contó\" lo que le importa: sale en esta página con sus palabras.",
   ]);
   return pagina(contenido, nota);
 }
@@ -582,7 +842,7 @@ function paginaUrgencias(k) {
     ${hijos ? `<div class="p-nota" style="font-size:15px;color:#22313a">No existe copago fijo pediátrico en estos planes. Las prestaciones pediátricas se bonifican según contrato y prestador.</div>` : ""}
     <div class="h2">Ejemplo de ${esc(E.caso.tipo)} | ${casoUrg ? "lo que nos contaste" : "cuenta hipotética"} de ${pesos(monto)}</div>
     <div class="cards3">
-      <div class="card"><div class="k">${E.sistema === "isapre" ? "Lo que pagó" : "Fonasa: gasto informado"}</div><div class="v">${pesos(monto)}</div><div class="d">${casoUrg ? "Caso relatado por el cliente" + (E.caso.texto ? " · " + esc(E.caso.texto) : "") : "Monto de ejemplo"}</div></div>
+      <div class="card"><div class="k">${casoUrg ? "Lo que nos contaste que pagaste" : "Cuenta de ejemplo"}</div><div class="v">${pesos(monto)}</div><div class="d">${casoUrg ? "Caso relatado por el cliente" + (E.caso.texto ? " · " + esc(E.caso.texto) : "") : "Monto de ejemplo"}</div></div>
       <div class="card"><div class="k">Isapre: cobertura del ${pMin}%</div><div class="v">${pesos(monto * (1 - pMin / 100))}</div><div class="d">Copago hipotético en ${esc(clinicaRef)}</div></div>
       <div class="card"><div class="k">Isapre: cobertura del ${pMax}%</div><div class="v">${pesos(monto * (1 - pMax / 100))}</div><div class="d">Copago hipotético en ${esc(clinicaRef)}</div></div>
     </div>
@@ -621,7 +881,7 @@ function paginaGES(k) {
   const nota = ul([
     `"Si te pasa algo grave, como un cáncer o un infarto, lo máximo que pagas es el deducible: <b>${pesos(ded * UF)}</b>. Lo demás lo cubre la Isapre al 100% en la red."`,
     `"El GES cubre 90 enfermedades con copago del 20%."`,
-    "En Fonasa no existe un tope así para la clínica privada: es el argumento más fuerte para quien tiene miedo a una cuenta grande.",
+    E.actual.sistema === "fonasa" ? "Fonasa no tiene CAEC: en la clínica privada (bono MLE) no hay un tope así. Es el argumento más fuerte para quien teme una cuenta grande." : E.actual.sistema === "isapre" && E.actual.caec === "no" ? "Te dijo que su plan actual no tiene CAEC: este es un punto a favor claro." : "",
   ]);
   return pagina(contenido, nota);
 }
@@ -652,6 +912,19 @@ window.addEventListener("afterprint", escalar);
 // ======================================================================
 // Acciones
 // ======================================================================
+// Solo lo que tiene valor: nada vacío ni supuesto
+function limpio(o) { const r = {}; Object.entries(o).forEach(([kk, v]) => { if (v === null || v === undefined || v === "" || v === 0 || (Array.isArray(v) && !v.length)) return; r[kk] = v; }); return r; }
+function planActualIA(k) {
+  const a = E.actual; if (!a.sistema) return null;
+  if (a.sistema === "fonasa") {
+    const t = a.tramo;
+    return limpio({ sistema: "Fonasa", tramo: t, pago_mensual_pesos: E.renta ? k.siete : null,
+      fonasa_info: [t ? FONASA.tramos[t] : "Todos los tramos tienen copago cero en la red pública (MAI); los tramos B, C y D pueden comprar bonos en prestadores privados en convenio (MLE), con copago.", "Fonasa no tiene CAEC ni tope anual de gasto en clínica privada."] });
+  }
+  return limpio({ sistema: "Isapre", isapre: a.isapre, plan: a.plan, pago_mensual_uf: a.pagoUF, pago_mensual_pesos: a.pagoUF ? Math.round(a.pagoUF * k.UF) : null,
+    hospitalaria_pct: a.hosp, ambulatoria_pct: a.amb, clinica_preferente: a.prestador, tope_anual_uf: a.tope, tiene_caec: a.caec, copago_urgencia: a.urgencia });
+}
+
 async function personalizar() {
   const k = calculos(); if (!k || !k.opciones.length) return;
   E.iaCargando = true; E.iaError = ""; renderLado();
@@ -662,7 +935,9 @@ async function personalizar() {
       hospitalaria: o.pl.hospitalaria, ambulatoria: o.pl.ambulatoria, notas: o.pl.notas,
     }));
     const r = await llamar("personalizar", {
-      perfil: { nombre: E.nombre, edad: E.edad, renta_imponible: E.renta, siete_por_ciento_pesos: k.siete, ciudad: E.ciudad, sistema_actual: E.sistema === "isapre" ? `${E.isapreActual} (${E.ufActual} UF)` : "Fonasa", cargas_edades: E.cargas },
+      perfil: limpio({ nombre: E.nombre, edad: E.edad, renta_imponible: E.renta || null, siete_por_ciento_pesos: E.renta ? k.siete : null, ciudad: E.ciudad, cargas_edades: E.cargas }),
+      plan_actual: planActualIA(k),
+      dichos: E.dichos.filter((d) => d.pdf).map((d) => d.t),
       preferencias: { clinicas_preferidas: [...E.preferidas], caso_relatado: E.caso.monto ? E.caso : null, intereses: E.intereses },
       opciones,
       beneficios: k.p.beneficios,
@@ -678,7 +953,9 @@ function textoWsp() {
   const k = calculos();
   if (E.ia && E.ia.whatsapp) return E.ia.whatsapp;
   const barato = [...k.opciones].sort((a, b) => a.pago - b.pago)[0];
-  return `Hola ${(E.nombre || "").split(" ")[0]}, ¡gracias por tu tiempo! Te envío el comparativo que revisamos: ${k.opciones.map((o) => `${o.pl.nombre_corto} ${pesos(o.pago)}`).join(", ")} (valores mensuales con GES${E.cargas.length ? ", incluye a tu carga" : ""}). La opción desde ${pesos(barato.pago)} ${barato.adicional > 0 ? `es solo ${pesos(barato.adicional)} más que tu 7% actual` : "queda dentro de tu 7%"}. Cualquier duda me escribes y avanzamos. ${E.firma || E.cat.ejecutiva}`;
+  const ref = k.actualPesos != null ? "lo que pagas hoy" : "tu 7% actual";
+  const dif = barato.adicional == null ? "" : barato.adicional > 0 ? ` La opción de ${pesos(barato.pago)} es ${pesos(barato.adicional)} más que ${ref}.` : ` La opción de ${pesos(barato.pago)} queda ${barato.adicional < 0 ? pesos(-barato.adicional) + " bajo" : "igual a"} ${ref}.`;
+  return `Hola ${(E.nombre || "").split(" ")[0]}, gracias por tu tiempo. Te envío el comparativo que revisamos: ${k.opciones.map((o) => `${o.pl.nombre_corto} ${pesos(o.pago)}`).join(", ")} (valores mensuales con GES${E.cargas.length ? ", incluye a tu carga" : ""}).${dif} Cualquier duda me escribes y lo vemos. ${E.firma || E.cat.ejecutiva}`;
 }
 
 async function copiarWsp() {
@@ -694,7 +971,7 @@ async function descargar() {
   const tituloAntes = document.title; document.title = nombreArchivo;
   // Guarda el historial sin bloquear la impresión
   llamar("guardar", { cliente_id: E.clienteId, datos: {
-    nombre: E.nombre, edad: E.edad, renta: E.renta, ciudad: E.ciudad, sistema: E.sistema, cargas: E.cargas,
+    nombre: E.nombre, edad: E.edad, renta: E.renta, ciudad: E.ciudad, cargas: E.cargas, plan_actual: planActualIA(k), dichos: E.dichos,
     preferidas: [...E.preferidas], caso: E.caso, intereses: E.intereses, uf: k.UF,
     opciones: k.opciones.map((o) => ({ codigo: o.pl.codigo, nombre: o.pl.nombre_corto, total_uf: o.totalUF, pago: o.pago })), ia: E.ia,
   } }).then(() => { E.guardado = "Comparativo guardado. Elige \"Guardar como PDF\" en la ventana de impresión."; renderLado(); }).catch(() => {});
