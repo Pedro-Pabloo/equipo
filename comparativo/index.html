@@ -82,6 +82,13 @@
   .t-actual td { background: #fff4dc !important; }
   .dichos-pdf { background: var(--panel); border-radius: 10px; padding: 12px 18px; margin-top: 16px; font-size: 15px; }
   .dichos-pdf ul { margin: 6px 0 0; padding-left: 20px; }
+  .clin-busca { position: relative; margin-top: 6px; }
+  .clin-res { border: 1px solid var(--line); border-radius: 8px; margin-top: 4px; max-height: 210px; overflow-y: auto; background: #fff; }
+  .clin-res button { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: #fff; padding: 6px 9px; font-size: 12.5px; cursor: pointer; }
+  .clin-res button:hover { background: var(--panel-2); }
+  .clin-res small { color: var(--muted); white-space: nowrap; }
+  .tag-red { color: var(--teal); font-weight: 700; }
+  .chip.fuera { border-style: dashed; }
   .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.5); border-top-color: #fff; border-radius: 50%; animation: g .8s linear infinite; vertical-align: -2px; }
   @keyframes g { to { transform: rotate(360deg); } }
 
@@ -213,6 +220,56 @@ const FONASA = {
   },
 };
 const tramoSugerido = (renta, nCargas) => !renta ? "" : renta <= FONASA.limiteB ? "B" : renta <= FONASA.limiteC ? (nCargas >= 3 ? "B" : "C") : "D";
+// Regiones (código Minsal) y palabras para reconocerlas en lo que escribe la ejecutiva
+const REGIONES = { "15": "Arica y Parinacota", "01": "Tarapacá", "02": "Antofagasta", "03": "Atacama", "04": "Coquimbo", "05": "Valparaíso", "13": "Metropolitana", "06": "O'Higgins", "07": "Maule", "16": "Ñuble", "08": "Biobío", "09": "La Araucanía", "14": "Los Ríos", "10": "Los Lagos", "11": "Aysén", "12": "Magallanes" };
+const REGION_PALABRAS = { "15": ["arica"], "01": ["tarapaca", "iquique"], "02": ["antofagasta", "calama"], "03": ["atacama", "copiapo"], "04": ["coquimbo", "la serena", "ovalle"], "05": ["valparaiso", "vina del mar", "quilpue", "villa alemana"], "13": ["metropolitana", "santiago"], "06": ["o'higgins", "ohiggins", "rancagua"], "07": ["maule", "talca", "curico", "linares"], "16": ["nuble", "chillan"], "08": ["biobio", "bio bio", "concepcion", "talcahuano", "los angeles"], "09": ["araucania", "temuco"], "14": ["los rios", "valdivia"], "10": ["los lagos", "puerto montt", "osorno", "puerto varas"], "11": ["aysen", "coyhaique"], "12": ["magallanes", "punta arenas"] };
+const K_OFICIALES = "comparativo:clinicas-minsal";
+// Lista oficial de establecimientos de salud del Minsal (datos.gob.cl): clínicas, hospitales privados y públicos vigentes
+async function cargarOficiales() {
+  if (E.oficiales || E.oficialesCargando) return;
+  try { const c = JSON.parse(localStorage.getItem(K_OFICIALES) || "null"); if (c && Date.now() - c.t < 7 * 864e5 && c.l?.length) { E.oficiales = c.l; return; } } catch (_) {}
+  E.oficialesCargando = true;
+  try {
+    const meta = await (await fetch("https://datos.gob.cl/api/3/action/package_show?id=3bf4cf7c-f638-4735-9a01-f65faae4beca")).json();
+    const url = meta.result.resources.find((x) => /csv/i.test(x.format)).url;
+    const buf = await (await fetch(url)).arrayBuffer();
+    let txt = new TextDecoder("utf-8").decode(buf); if (txt.includes("\uFFFD")) txt = new TextDecoder("latin1").decode(buf);
+    const L = txt.split(/\r?\n/).map((l) => l.split(";")); const H = L[0]; const ix = (n) => H.indexOf(n);
+    const fuera = /achs|mutual|seguridad del trabajo|\bist\b|trabajador|psiqui|alcohol|recuperaci|enferdial|dial vida|est[eé]tica|cirug[ií]a pl[aá]stica|hogar de cristo|oftalmol|geri[aá]trico|rehabilitaci|gendarmer|minera/i;
+    const vistos = new Set(), l = [];
+    L.slice(1).forEach((c) => {
+      if (c.length < 20 || !/Vigente/i.test(c[ix("EstadoFuncionamiento")])) return;
+      const t = c[ix("TipoEstablecimientoGlosa")], s = c[ix("TipoSistemaSaludGlosa")];
+      const tipo = t === "Clínica" && s === "Privado" ? "C" : t === "Hospital" && s === "Privado" ? "C" : t === "Hospital" && s === "Público" ? "P" : "";
+      const n = String(c[ix("EstablecimientoGlosa")] || "").replace(/\s+/g, " ").trim();
+      if (!tipo || !n || fuera.test(n)) return;
+      const k = sinTildes(n); if (vistos.has(k)) return; vistos.add(k);
+      l.push({ n, c: String(c[ix("ComunaGlosa")] || "").trim(), r: String(c[ix("RegionCodigo")] || "").trim(), t: tipo });
+    });
+    E.oficiales = l;
+    try { localStorage.setItem(K_OFICIALES, JSON.stringify({ t: Date.now(), l })); } catch (_) {}
+  } catch (_) { E.oficiales = []; }
+  E.oficialesCargando = false;
+}
+const normClin = (s) => sinTildes(s).replace(/\b(clinica|hospital|centros?|medicos?|red ?salud|achs salud|salud|spa|s\.?a\.?|de|del|la|el|los|las)\b/g, " ").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+// Región que corresponde a lo que escribió la ejecutiva en ciudad
+function regionDeCiudad(texto) {
+  const t = sinTildes(texto); if (!t) return "";
+  const of = (E.oficiales || []).find((o) => o.c && t.includes(sinTildes(o.c)) && sinTildes(o.c).length > 3);
+  if (of) return of.r;
+  return Object.keys(REGION_PALABRAS).find((r) => REGION_PALABRAS[r].some((w) => t.includes(w))) || "";
+}
+// Comuna/región de una clínica de los planes, buscándola en la lista oficial
+const cacheUbic = new Map();
+function ubicacion(nombre) {
+  if (cacheUbic.has(nombre) && E.oficiales) return cacheUbic.get(nombre);
+  const a = normClin(nombre).split(" ").filter((w) => w.length > 3);
+  let mejor = null, pts = 0;
+  (E.oficiales || []).forEach((o) => { const b = normClin(o.n); const p = a.filter((w) => b.includes(w)).length; if (p > pts) { pts = p; mejor = o; } });
+  const u = mejor && a.length && pts >= Math.min(2, a.length) && pts / a.length >= 0.75 ? { c: mejor.c, r: mejor.r } : null;
+  if (E.oficiales) cacheUbic.set(nombre, u);
+  return u;
+}
 const ICONOS = ["🦷", "📱", "🩺", "🧪", "🏥", "💊", "❤️", "⭐"];
 const MESES = ["ENERO","FEBRERO","MARZO","ABRIL","MAYO","JUNIO","JULIO","AGOSTO","SEPTIEMBRE","OCTUBRE","NOVIEMBRE","DICIEMBRE"];
 
@@ -251,7 +308,7 @@ const E = {
   dichos: [],                       // lo que contó el cliente en la llamada: { t, pdf }
   leyendo: false, lecturaMsg: "", lecturaError: "",
   planes: [],                       // ids elegidos (máx 4)
-  preferidas: new Set(), todas: true,
+  preferidas: new Set(), todas: true, buscarClin: "", oficiales: null, oficialesCargando: false,
   caso: { tipo: "urgencia pediátrica", monto: 0, texto: "" },
   intereses: "",
   sec: { actual: true, ia: true, hosp: true, amb: true, urg: true, ges: true, ben: true },
@@ -300,6 +357,33 @@ function clinicas(tipo, opciones) {
   const grupos = [];
   lista.forEach((f) => { let g = grupos.find((x) => x.nombre === f.grupo); if (!g) grupos.push(g = { nombre: f.grupo, filas: [] }); g.filas.push(f); });
   return grupos;
+}
+
+function clinicasHTML(enRed) {
+  const red = new Set(enRed);
+  const reg = regionDeCiudad(E.ciudad);
+  const ciudadN = sinTildes(E.ciudad.split(",")[0]).trim();
+  // Clínicas de la red de los planes, primero las de su ciudad/región
+  const conUbic = enRed.map((k) => ({ k, u: ubicacion(k) }));
+  const deCiudad = (u) => u && ciudadN && sinTildes(u.c) === ciudadN;
+  let sugeridas = reg ? conUbic.filter((x) => x.u && x.u.r === reg) : conUbic;
+  sugeridas.sort((a, b) => deCiudad(b.u) - deCiudad(a.u));
+  if (reg && !sugeridas.length) sugeridas = [];
+  const pref = [...E.preferidas].filter((k) => !sugeridas.some((x) => x.k === k));
+  const chips = [...pref.map((k) => ({ k })), ...sugeridas].map(({ k }) => `<button class="chip ${E.preferidas.has(k) ? "on" : ""} ${red.has(k) ? "" : "fuera"}" data-clin="${esc(k)}" title="${red.has(k) ? "En la red de los planes" : "No está en la red preferente de los planes del catálogo"}">${E.preferidas.has(k) ? "★ " : ""}${esc(k.replace(/^Clínica /, ""))}</button>`).join("");
+  // Buscador: red de los planes + lista oficial del Minsal
+  const q = sinTildes(E.buscarClin).trim();
+  let res = [];
+  if (q.length >= 2) {
+    const r1 = enRed.filter((k) => sinTildes(k).includes(q) || sinTildes(ubicacion(k)?.c || "").includes(q)).map((k) => ({ n: k, info: ubicacion(k)?.c || "", red: true }));
+    const r2 = (E.oficiales || []).filter((o) => !red.has(o.n) && (sinTildes(o.n).includes(q) || sinTildes(o.c).includes(q))).map((o) => ({ n: o.n, info: `${o.c}${o.t === "P" ? " · público" : ""}`, red: false }));
+    res = [...r1, ...r2].slice(0, 25);
+  }
+  return `<div class="chips">${chips || `<span class="hint" style="font-size:12px;color:var(--muted)">${reg ? "Ninguna clínica de esa región está en la red de los planes del catálogo. Búscala abajo." : "Escribe la ciudad del cliente arriba o busca la clínica abajo."}</span>`}</div>
+    <div class="clin-busca"><input type="search" id="buscarClin" placeholder="🔍 Buscar cualquier clínica de Chile (nombre o comuna)" value="${esc(E.buscarClin)}" />
+      ${q.length >= 2 ? `<div class="clin-res">${res.map((x) => `<button data-clinadd="${esc(x.n)}"><span>${esc(x.n)}</span><small>${x.red ? '<span class="tag-red">en red</span> · ' : ""}${esc(x.info)}</small></button>`).join("") || `<div style="padding:8px;font-size:12.5px;color:var(--muted)">${E.oficialesCargando ? "Cargando lista oficial…" : "Sin resultados."}</div>`}</div>` : ""}
+    </div>
+    ${[...E.preferidas].some((k) => !red.has(k)) ? `<div class="aviso">Las clínicas con borde punteado no están en la red preferente de los planes elegidos: ahí se bonifica con la cobertura de libre elección del plan.</div>` : ""}`;
 }
 
 function todasLasClinicas() {
@@ -374,8 +458,8 @@ function renderLado() {
 
       <fieldset>
         <legend>4. Lo que le importa</legend>
-        <div style="font-size:12.5px;font-weight:600;color:#34444d">Clínicas preferidas</div>
-        <div class="chips">${clinicasTodas.map((k) => `<button class="chip ${E.preferidas.has(k) ? "on" : ""}" data-clin="${esc(k)}">${E.preferidas.has(k) ? "★ " : ""}${esc(k.replace(/^Clínica /, ""))}</button>`).join("")}</div>
+        <div style="font-size:12.5px;font-weight:600;color:#34444d">Clínicas preferidas ${E.ciudad ? `<span class="hint" style="font-weight:400;color:var(--muted)">(primero las de ${esc(E.ciudad.split(",")[0])})</span>` : ""}</div>
+        ${clinicasHTML(clinicasTodas)}
         ${E.preferidas.size ? `<label class="check mt"><input type="checkbox" id="todas" ${E.todas ? "checked" : ""}/> Mostrar también las otras clínicas</label>` : ""}
         <label class="mt">Caso que contó <span class="hint">(opcional)</span>
           <select id="casoTipo">${["urgencia pediátrica", "urgencia adulto", "hospitalización", "cirugía", "consultas y exámenes"].map((t) => `<option ${E.caso.tipo === t ? "selected" : ""}>${t}</option>`).join("")}</select>
@@ -495,6 +579,7 @@ function conectarLado() {
   on("renta", "input", (e) => { E.renta = numero(e.target.value); cambio(); });
   on("renta", "blur", (e) => { e.target.value = E.renta ? E.renta.toLocaleString("es-CL") : ""; });
   on("ciudad", "input", (e) => { E.ciudad = e.target.value; cambio(); });
+  on("ciudad", "change", () => cambio(true));
   document.querySelectorAll("[data-sist]").forEach((el) => el.onclick = () => { E.actual.sistema = el.dataset.sist; E.ia = null; cambio(true); });
   document.querySelectorAll("[data-base]").forEach((el) => el.onclick = () => usarBase(el.dataset.base));
   on("tramo", "change", (e) => { E.actual.tramo = e.target.value; cambio(); });
@@ -519,6 +604,9 @@ function conectarLado() {
   on("addCarga", "click", () => { E.cargas.push(5); cambio(true); setTimeout(() => { const l = document.querySelectorAll("[data-carga]"); l[l.length - 1]?.select(); }, 0); });
   conectarPlanes();
   document.querySelectorAll("[data-clin]").forEach((el) => el.onclick = () => { const k = el.dataset.clin; E.preferidas.has(k) ? E.preferidas.delete(k) : E.preferidas.add(k); cambio(true); });
+  on("buscarClin", "focus", () => { if (!E.oficiales) cargarOficiales().then(() => { if (E.buscarClin) renderLado(); }); });
+  on("buscarClin", "input", (e) => { E.buscarClin = e.target.value; const pos = e.target.selectionStart; if (!E.oficiales) cargarOficiales().then(() => renderLado()); renderLado(); const b = $("#buscarClin"); b.focus(); b.setSelectionRange(pos, pos); });
+  document.querySelectorAll("[data-clinadd]").forEach((el) => el.onclick = () => { E.preferidas.add(el.dataset.clinadd); E.buscarClin = ""; cambio(true); });
   on("todas", "change", (e) => { E.todas = e.target.checked; cambio(); });
   on("casoTipo", "change", (e) => { E.caso.tipo = e.target.value; cambio(); });
   on("casoMonto", "input", (e) => { E.caso.monto = numero(e.target.value); cambio(); });
@@ -686,7 +774,7 @@ function clinicaRef() {
   const todas = todasLasClinicas();
   const dijo = sinTildes(E.actual.prestador).replace(/^clinica\s+/, "").trim();
   if (dijo) { const m = todas.find((c) => sinTildes(c).includes(dijo) || dijo.includes(sinTildes(c).replace(/^clinica\s+/, ""))); if (m) return m; }
-  return [...E.preferidas][0] || "";
+  return [...E.preferidas].find((k) => todas.includes(k)) || "";
 }
 function coberturaEn(pl, tipo, clinica) {
   const filas = pl[tipo] || [];
@@ -743,7 +831,8 @@ function paginaActual(k) {
   const tramo = a.tramo;
   const nombreActual = fonasa ? `Fonasa${tramo ? " tramo " + tramo : ""}` : [a.isapre && a.isapre !== "Otra" ? a.isapre : "Tu Isapre", a.plan].filter(Boolean).join(" · ");
   const SD = '<span style="color:#9aa6ac">—</span>';
-  const cob = (o, tipo) => { const c = coberturaEn(o.pl, tipo, ref); return c ? `${c.pct}% en ${esc(c.prestador.replace(/^Clínica /, ""))}` : SD; };
+  const prefFuera = !ref && E.preferidas.size ? [...E.preferidas][0] : "";
+  const cob = (o, tipo) => { if (prefFuera) return `Fuera de red preferente en ${esc(prefFuera.replace(/^Clínica /, ""))} (libre elección)`; const c = coberturaEn(o.pl, tipo, ref); return c ? `${c.pct}% en ${esc(c.prestador.replace(/^Clínica /, ""))}` : SD; };
   const urg = (o) => { const u = o.pl.urgencia || {}; return u.simple_uf != null ? `Simple ${pesos(u.simple_uf * UF)} · compleja ${pesos(u.compleja_uf * UF)}` : SD; };
   const actual = {
     pago: fonasa ? (E.renta ? `${pesos(k.siete)} (7%)` : "7% de tu renta") : a.pagoUF ? `${pesos(a.pagoUF * UF)} (${uf(a.pagoUF)} UF)` : SD,
@@ -805,6 +894,7 @@ function paginaCobertura(k, tipo, titulo, sub) {
         ${k.opciones.map((o) => { const p = f.pct[o.pl.id]; return `<div class="bar"><div class="fondo">${p ? `<div class="lleno" style="width:${Math.min(100, p)}%;background:${o.color}"></div>` : ""}</div><div class="pct">${p != null && p !== undefined ? p + "%" : "—"}</div></div>`; }).join("")}
       </div>`).join("")}`).join("")}
     ${(() => { const notas = []; grupos.forEach((g) => g.filas.forEach((f) => Object.entries(f.nota).forEach(([id, t]) => { const o = k.opciones.find((x) => x.pl.id === id); notas.push(`En ${f.prestador}, ${o ? o.pl.nombre_corto : "un plan"}: ${t}.`); }))); return notas.map((t) => `<div class="p-nota">${esc(t)}</div>`).join(""); })()}
+    ${(() => { const red = new Set(grupos.flatMap((g) => g.filas.map((f) => f.prestador))); const fueraRed = [...E.preferidas].filter((k) => !red.has(k)); return fueraRed.length ? `<div class="p-nota"><b>${fueraRed.map(esc).join(", ")}:</b> no ${fueraRed.length > 1 ? "están" : "está"} en la red preferente de estos planes. Ahí se bonifica con la cobertura de libre elección de cada plan.</div>` : ""; })()}
     <div class="p-nota">Preferente con bono y condiciones de red. Aplican topes específicos y anuales.${tipo === "ambulatoria" ? " Algunas prestaciones tienen topes o red específica." : ""}</div>`;
   // Nota: cobertura en las clínicas preferidas
   const items = [];
@@ -988,6 +1078,7 @@ async function descargar() {
     E.cat = await llamar("catalogo");
     E.firma = E.firma || E.cat.ejecutiva;
     E.cargando = false;
+    cargarOficiales().then(() => { if ($(".app")) renderLado(); });
   } catch (e) {
     E.cargando = false; E.error = e.message;
   }
