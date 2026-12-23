@@ -20,5 +20,18 @@
   </head>
   <body>
     <div id="root"></div>
+    <a id="btn-comparativo" href="./comparativo/" style="display:none;position:fixed;right:20px;bottom:20px;z-index:50;background:#37C2A6;color:#0b2233;font:600 15px Inter,system-ui,sans-serif;padding:12px 18px;border-radius:999px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.18)">+ Crear comparativo</a>
+    <script>
+      (function () {
+        var b = document.getElementById("btn-comparativo");
+        function ver() {
+          var s = null, v = "";
+          try { s = JSON.parse(localStorage.getItem("bot-ayuda:sesion")); v = JSON.parse(localStorage.getItem("bot-ayuda:vista")) || ""; } catch (e) { try { v = localStorage.getItem("bot-ayuda:vista") || ""; } catch (e2) {} }
+          var mostrar = !!(s && s.token && s.agenda) && (v === "hoy" || v === "llamados" || v === "");
+          b.style.display = mostrar ? "inline-block" : "none";
+        }
+        ver(); setInterval(ver, 1000);
+      })();
+    </script>
   </body>
 </html>
