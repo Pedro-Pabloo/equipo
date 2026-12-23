@@ -82,6 +82,9 @@
   .t-actual td { background: #fff4dc !important; }
   .dichos-pdf { background: var(--panel); border-radius: 10px; padding: 12px 18px; margin-top: 16px; font-size: 15px; }
   .dichos-pdf ul { margin: 6px 0 0; padding-left: 20px; }
+  .plan-filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .plan-lista { max-height: 330px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; }
+  .plan-op .cob { color: var(--teal); font-weight: 700; }
   .clin-busca { position: relative; margin-top: 6px; }
   .clin-res { border: 1px solid var(--line); border-radius: 8px; margin-top: 4px; max-height: 210px; overflow-y: auto; background: #fff; }
   .clin-res button { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: #fff; padding: 6px 9px; font-size: 12.5px; cursor: pointer; }
@@ -308,6 +311,7 @@ const E = {
   dichos: [],                       // lo que contó el cliente en la llamada: { t, pdf }
   leyendo: false, lecturaMsg: "", lecturaError: "",
   planes: [],                       // ids elegidos (máx 4)
+  buscarPlan: "", zonaPlan: "auto", soloClinica: false,
   preferidas: new Set(), todas: true, buscarClin: "", oficiales: null, oficialesCargando: false,
   caso: { tipo: "urgencia pediátrica", monto: 0, texto: "" },
   intereses: "",
@@ -347,7 +351,7 @@ function clinicas(tipo, opciones) {
   const filas = []; const vistos = new Map();
   opciones.forEach((o) => (o.pl[tipo] || []).forEach((r) => {
     const k = r.prestador;
-    if (!vistos.has(k)) { vistos.set(k, { grupo: r.grupo || "Otros", prestador: k, pct: {}, nota: {} }); filas.push(vistos.get(k)); }
+    if (!vistos.has(k)) { const u = ubicacion(k); const g = r.grupo && r.grupo !== "Red preferente" ? r.grupo : u ? (u.r === "13" ? "Santiago" : u.c) : "Red preferente"; vistos.set(k, { grupo: g, prestador: k, pct: {}, nota: {} }); filas.push(vistos.get(k)); }
     vistos.get(k).pct[o.pl.id] = r.pct; if (r.nota) vistos.get(k).nota[o.pl.id] = r.nota;
   }));
   const pref = (f) => E.preferidas.has(f.prestador);
@@ -539,18 +543,47 @@ function actualHTML() {
     ${E.lecturaMsg ? `<div class="ok mt">${esc(E.lecturaMsg)}</div>` : ""}${E.lecturaError ? `<div class="error">${esc(E.lecturaError)}</div>` : ""}`;
 }
 
+// Región del cliente (código Minsal "01".."16") según lo que escribió en ciudad
+function regionCliente() { return regionDeCiudad(E.ciudad); }
+function planesFiltrados() {
+  const todos = E.cat.planes || [];
+  const reg = regionCliente();
+  const zona = E.zonaPlan === "auto" ? (reg ? "reg:" + reg : "") : E.zonaPlan;
+  const q = sinTildes(E.buscarPlan).trim();
+  const pref = [...E.preferidas];
+  return todos.filter((pl) => {
+    if (E.planes.includes(pl.id)) return true;
+    if (zona.startsWith("reg:")) { const r = zona.slice(4); if (pl.regiones && pl.regiones.length && !pl.regiones.includes(r)) return false; }
+    else if (zona && pl.zona !== zona) return false;
+    if (q && !sinTildes(`${pl.nombre_plan} ${pl.nombre_corto} ${pl.codigo}`).includes(q)) return false;
+    if (E.soloClinica && pref.length && ![...(pl.hospitalaria || []), ...(pl.ambulatoria || [])].some((r) => pref.includes(r.prestador))) return false;
+    return true;
+  });
+}
 function planesHTML() {
   const k = calculos();
-  return (E.cat.planes || []).map((pl) => {
+  const reg = regionCliente();
+  const zonas = [...new Set((E.cat.planes || []).map((p) => p.zona).filter(Boolean))].sort();
+  const precioDe = (pl) => k && !k.faltaEdad ? Math.round((pl.precio_base_uf * k.sumaFactores + k.p.ges_uf * k.nBen) * 1000) / 1000 * k.UF : pl.precio_base_uf * 1e6;
+  const lista = planesFiltrados().sort((a, b) => (E.planes.includes(b.id) - E.planes.includes(a.id)) || precioDe(a) - precioDe(b));
+  const pref = [...E.preferidas];
+  const filas = lista.slice(0, 60).map((pl) => {
     const on = E.planes.includes(pl.id);
-    const o = k && k.opciones.find((x) => x.pl.id === pl.id);
-    let precio = "";
-    if (o) precio = pesos(o.pago);
-    else if (k && k.faltaEdad) precio = "falta edad";
-    else if (k) { const t = Math.round((pl.precio_base_uf * k.sumaFactores + k.p.ges_uf * k.nBen) * 1000) / 1000; precio = pesos(t * k.UF); }
+    let precio = k && k.faltaEdad ? "falta edad" : k ? pesos(precioDe(pl)) : "";
+    const enPref = pref.map((c) => (pl.hospitalaria || []).find((r) => r.prestador === c)).find(Boolean);
+    const maxH = Math.max(0, ...(pl.hospitalaria || []).map((r) => r.pct || 0));
+    const cob = enPref ? `${enPref.pct}% hosp. en ${enPref.prestador.replace(/^Clínica /, "")}` : maxH ? `hasta ${maxH}% hosp.` : "";
     return `<label class="plan-op"><input type="checkbox" data-plan="${pl.id}" ${on ? "checked" : ""} ${!on && E.planes.length >= MAX_PLANES ? "disabled" : ""}/>
-      <span>${esc(pl.nombre_corto)}<small>${esc(pl.nombre_plan)}${pl.zona ? " · " + esc(pl.zona) : ""}</small></span><span class="precio">${precio}</span></label>`;
-  }).join("") || `<div class="aviso">Todavía no hay planes en el catálogo. Pídele a tu supervisora que los cargue.</div>`;
+      <span>${esc(pl.nombre_corto)}<small>${esc(pl.codigo || "")}${pl.zona ? " · " + esc(pl.zona) : ""}${cob ? ` · <span class="cob">${esc(cob)}</span>` : ""}</small></span><span class="precio">${precio}</span></label>`;
+  }).join("");
+  const total = (E.cat.planes || []).length;
+  return `<div class="plan-filtros">
+      <input type="search" id="buscarPlan" placeholder="🔍 Nombre o código" value="${esc(E.buscarPlan)}" />
+      <select id="zonaPlan"><option value="auto" ${E.zonaPlan === "auto" ? "selected" : ""}>${reg ? `Su región (${esc(REGIONES[reg] || "")})` : "Todas las zonas"}</option><option value="" ${E.zonaPlan === "" ? "selected" : ""}>Todas las zonas</option>${zonas.map((z) => `<option ${E.zonaPlan === z ? "selected" : ""}>${esc(z)}</option>`).join("")}</select>
+    </div>
+    ${pref.length ? `<label class="check" style="margin-bottom:6px"><input type="checkbox" id="soloClinica" ${E.soloClinica ? "checked" : ""}/> Solo planes con ${esc(pref[0].replace(/^Clínica /, ""))}${pref.length > 1 ? " u otra preferida" : ""} en su red</label>` : ""}
+    <div class="plan-lista">${filas || `<div class="aviso">${total ? "Ningún plan calza con el filtro." : "Todavía no hay planes en el catálogo."}</div>`}</div>
+    <div class="hint" style="font-size:11.5px;color:var(--muted);margin-top:4px">${lista.length} de ${total} planes · ordenados por precio para este cliente${lista.length > 60 ? " · se muestran los 60 más baratos, busca para ver otros" : ""}</div>`;
 }
 
 let tVista = null;
@@ -561,6 +594,10 @@ function cambio(redibujarLado = false) {
 }
 
 function conectarPlanes() {
+  const on = (id, ev, fn) => { const el = $("#" + id); if (el) el.addEventListener(ev, fn); };
+  on("buscarPlan", "input", (e) => { E.buscarPlan = e.target.value; const pos = e.target.selectionStart; const pl = $("#planes"); pl.innerHTML = planesHTML(); conectarPlanes(); const b = $("#buscarPlan"); b.focus(); b.setSelectionRange(pos, pos); });
+  on("zonaPlan", "change", (e) => { E.zonaPlan = e.target.value; const pl = $("#planes"); pl.innerHTML = planesHTML(); conectarPlanes(); });
+  on("soloClinica", "change", (e) => { E.soloClinica = e.target.checked; const pl = $("#planes"); pl.innerHTML = planesHTML(); conectarPlanes(); });
   document.querySelectorAll("[data-plan]").forEach((el) => el.onchange = () => {
     const id = el.dataset.plan;
     if (el.checked) { if (E.planes.length < MAX_PLANES) E.planes.push(id); } else E.planes = E.planes.filter((x) => x !== id);
@@ -636,7 +673,6 @@ function elegirCliente(id) {
     cargas: cargas > 0 && cargas < 10 ? cargas : 0,
     isapre: x.isapre_actual || "",
   };
-  if (!E.planes.length) E.planes = (E.cat.planes || []).slice(0, 3).map((p) => p.id);
   cambio(true);
 }
 
@@ -921,29 +957,29 @@ function paginaUrgencias(k) {
   const tipoCob = /hospital|cirug/i.test(E.caso.tipo) ? "hospitalaria" : "ambulatoria";
   const clinicaRef = [...E.preferidas][0] || prestador;
   const pcts = k.opciones.map((o) => (o.pl[tipoCob] || []).find((r) => r.prestador === clinicaRef)?.pct).filter((x) => x);
-  const pMin = pcts.length ? Math.min(...pcts) : 50, pMax = pcts.length ? Math.max(...pcts) : 60;
+  const hayPct = pcts.length > 0;
+  const pMin = hayPct ? Math.min(...pcts) : 0, pMax = hayPct ? Math.max(...pcts) : 0;
+  const conPed = filas.some((f) => f.u.pediatrica_simple_uf != null);
+  const conUrg = filas.filter((f) => f.u.simple_uf != null);
+  const celda = (v) => v != null ? `${uf(v, 2)} UF / ${pesos(v * UF)}` : "—";
   const monto = casoUrg ? E.caso.monto : 500000;
   const contenido = `
     <div class="p-titulo">Urgencias${hijos ? " y atención pediátrica" : ""}</div>
-    <div class="p-sub">Copagos de urgencia integral adulto en ${esc(prestador)}</div>
-    <table class="p-tabla" style="margin-top:10px"><thead><tr><th>Plan</th><th>Simple</th><th>Compleja</th></tr></thead><tbody>
-      ${filas.map(({ o, u }) => `<tr><td>${esc(o.pl.nombre_corto)}</td><td>${u.simple_uf != null ? `${uf(u.simple_uf, 2)} UF / ${pesos(u.simple_uf * UF)}` : "—"}</td><td>${u.compleja_uf != null ? `${uf(u.compleja_uf, 2)} UF / ${pesos(u.compleja_uf * UF)}` : "—"}</td></tr>`).join("")}
+    <div class="p-sub">Copago fijo de urgencia integral${prestador.length < 90 ? ` en ${esc(prestador)}` : " en los prestadores indicados en cada plan"}</div>
+    <table class="p-tabla" style="margin-top:10px;font-size:13.5px"><thead><tr><th>Plan</th><th>Adulto simple</th><th>Adulto compleja</th>${conPed ? "<th>Pediátrica simple</th><th>Pediátrica compleja</th>" : ""}</tr></thead><tbody>
+      ${filas.map(({ o, u }) => `<tr><td>${esc(o.pl.nombre_corto)}</td><td>${celda(u.simple_uf)}</td><td>${celda(u.compleja_uf)}</td>${conPed ? `<td>${celda(u.pediatrica_simple_uf)}</td><td>${celda(u.pediatrica_compleja_uf)}</td>` : ""}</tr>`).join("")}
     </tbody></table>
-    ${hijos ? `<div class="p-nota" style="font-size:15px;color:#22313a">No existe copago fijo pediátrico en estos planes. Las prestaciones pediátricas se bonifican según contrato y prestador.</div>` : ""}
+    ${hijos && !conPed ? `<div class="p-nota" style="font-size:15px;color:#22313a">Las atenciones de urgencia pediátrica se bonifican según la cobertura de cada plan y prestador.</div>` : ""}
     <div class="h2">Ejemplo de ${esc(E.caso.tipo)} | ${casoUrg ? "lo que nos contaste" : "cuenta hipotética"} de ${pesos(monto)}</div>
     <div class="cards3">
       <div class="card"><div class="k">${casoUrg ? "Lo que nos contaste que pagaste" : "Cuenta de ejemplo"}</div><div class="v">${pesos(monto)}</div><div class="d">${casoUrg ? "Caso relatado por el cliente" + (E.caso.texto ? " · " + esc(E.caso.texto) : "") : "Monto de ejemplo"}</div></div>
-      <div class="card"><div class="k">Isapre: cobertura del ${pMin}%</div><div class="v">${pesos(monto * (1 - pMin / 100))}</div><div class="d">Copago hipotético en ${esc(clinicaRef)}</div></div>
-      <div class="card"><div class="k">Isapre: cobertura del ${pMax}%</div><div class="v">${pesos(monto * (1 - pMax / 100))}</div><div class="d">Copago hipotético en ${esc(clinicaRef)}</div></div>
+      ${hayPct ? `<div class="card"><div class="k">Isapre: cobertura del ${pMin}%</div><div class="v">${pesos(monto * (1 - pMin / 100))}</div><div class="d">Copago hipotético en ${esc(clinicaRef)}</div></div>
+      <div class="card"><div class="k">Isapre: cobertura del ${pMax}%</div><div class="v">${pesos(monto * (1 - pMax / 100))}</div><div class="d">Copago hipotético en ${esc(clinicaRef)}</div></div>` : `<div class="card" style="grid-column: span 2"><div class="k">Cobertura en ${esc(clinicaRef)}</div><div class="d" style="font-size:14px">Esa clínica no está en la red preferente de los planes elegidos: se bonifica con libre elección.</div></div>`}
     </div>
-    ${filas.some((f) => f.u.simple_uf != null) ? `<div class="h2">Ejemplo de urgencia adulto | ${esc(prestador)}</div>
-    <div class="cards2">
-      <div class="card"><div class="k">Urgencia simple</div>${filas.map(({ o, u }) => `<p>${esc(o.pl.nombre_corto)}: ${uf(u.simple_uf, 2)} UF = ${pesos(u.simple_uf * UF)}</p>`).join("")}</div>
-      <div class="card"><div class="k">Urgencia compleja</div>${filas.map(({ o, u }) => `<p>${esc(o.pl.nombre_corto)}: ${uf(u.compleja_uf, 2)} UF = ${pesos(u.compleja_uf * UF)}</p>`).join("")}</div>
-    </div>` : ""}`;
+    `;
   const mejor = [...filas].filter((f) => f.u.simple_uf != null).sort((a, b) => a.u.simple_uf - b.u.simple_uf)[0];
   const nota = ul([
-    casoUrg ? `"Eso que te pasó, de ${pesos(monto)}: con estos planes habrías pagado entre <b>${pesos(monto * (1 - pMax / 100))}</b> y <b>${pesos(monto * (1 - pMin / 100))}</b>."` : "Pregúntale si ha tenido alguna urgencia o cuenta médica grande: el ejemplo pega más con su caso real.",
+    casoUrg && hayPct ? `"Eso que te pasó, de ${pesos(monto)}: con estos planes habrías pagado entre <b>${pesos(monto * (1 - pMax / 100))}</b> y <b>${pesos(monto * (1 - pMin / 100))}</b>."` : casoUrg ? "Su clínica no está en la red preferente de estos planes: busca uno que la tenga (filtro de clínica en la lista de planes)." : "Pregúntale si ha tenido alguna urgencia o cuenta médica grande: el ejemplo pega más con su caso real.",
     mejor ? `"Una urgencia simple te sale <b>${pesos(mejor.u.simple_uf * UF)}</b> con ${esc(mejor.o.pl.nombre_corto)}, es un copago fijo."` : "",
     hijos ? "Tiene hijos: refuerza que la urgencia pediátrica se bonifica según el plan y la clínica." : "",
   ]);
