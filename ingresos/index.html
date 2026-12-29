@@ -60,7 +60,7 @@
   <h1>Mis ingresos del mes</h1>
 </header>
 <main>
-  <div class="aviso"><b>Versión de prueba.</b> El cálculo usa las reglas de la planilla del equipo (contrato Canal Integral y concursos de diciembre 2026). Todavía falta que Carolina confirme los valores, así que tómalo como referencia. Lo que escribes aquí no se guarda en ningún lado.</div>
+  <div class="aviso"><b>Versión de prueba.</b> El cálculo usa el contrato Canal Integral y las bases del concurso de diciembre 2026. Es una estimación: tu liquidación manda. Lo que escribes aquí no se guarda en ningún lado.</div>
 
   <section class="card">
     <h2>Tus ventas del mes</h2>
@@ -74,7 +74,7 @@
     <label>¿Cuántos meses llevas en Consalud?</label>
     <div class="seg" id="mes"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4" class="on">4 o más</button></div>
 
-    <label>¿Cumpliste Conecta todas las semanas?</label>
+    <label>¿Cumpliste Conecta todas las semanas? <span class="ayuda">mínimo 3 primeras reuniones por semana (nuevas: 4 desde enero)</span></label>
     <div class="seg" id="conecta"><button data-v="si">Sí</button><button data-v="no" class="on">No</button></div>
 
     <details>
@@ -89,9 +89,11 @@
       </div>
       <label>¿Estás en plan de desarrollo?</label>
       <div class="seg" id="desarrollo"><button data-v="si">Sí</button><button data-v="no" class="on">No</button></div>
+      <label>Desde el mes 4: ¿al menos la mitad de tus ventas fue compra asistida? <span class="ayuda">(para el bono de conectividad)</span></label>
+      <div class="seg" id="asistida"><button data-v="si">Sí</button><button data-v="no" class="on">No</button></div>
       <label>¿Canal propios?</label>
       <div class="seg" id="propios"><button data-v="si">Sí</button><button data-v="no" class="on">No</button></div>
-      <label for="factor">Renta de la mayoría de tus clientes</label>
+      <label for="factor">Renta de la mayoría de tus clientes sustentables</label>
       <select id="factor">
         <option value="1.05">Hasta 70% de la renta tope</option>
         <option value="1.15">Entre 70% y la renta tope</option>
@@ -104,6 +106,10 @@
       <div class="fila">
         <div><label for="uf">Valor UF ($)</label><input id="uf" inputmode="numeric" /></div>
         <div><label for="dias">Días de colación</label><input id="dias" inputmode="numeric" value="21" /></div>
+      </div>
+      <div class="fila">
+        <div><label for="habiles">Días hábiles del mes</label><input id="habiles" inputmode="numeric" /></div>
+        <div><label for="domfest">Domingos y festivos</label><input id="domfest" inputmode="numeric" /></div>
       </div>
       <div class="fila">
         <div><label for="base">Sueldo base ($)</label><input id="base" inputmode="numeric" /></div>
@@ -128,7 +134,7 @@
     <div class="card" style="margin-top:16px">
       <h2>Detalle</h2>
       <table id="detalle"></table>
-      <p class="nota">Comisión, premio por valor y concurso se pagan el mes siguiente. No incluye semana corrida, Senior Black, Pronta Entrega ni aguinaldos. El líquido descuenta AFP (11,44%), salud (7%) e impuesto único, y es solo una aproximación: no reemplaza la liquidación.</p>
+      <p class="nota">Comisión, premio por valor y concurso se pagan el mes siguiente. No incluye Senior Black, Pronta Entrega ni aguinaldos. El líquido descuenta AFP (11,44%), salud (7%), seguro de cesantía (0,6%) e impuesto único, pero no préstamos, anticipos ni cuotas sindicales, y es solo una aproximación: no reemplaza la liquidación.</p>
     </div>
   </section>
 </main>
@@ -157,14 +163,21 @@ const R = {
   sustentabilidadMin: 0.75,
   metasAntiguos: { uf: [20, 25, 30, 40], contratos: [5, 6, 7, 9] },
   premiosAntiguos: { conecta: [360000, 400000, 460000, 540000], sin: [250000, 280000, 320000, 380000] },
-  metasNuevos: { uf: [17, 19, 20], contratos1: 4 },
-  premiosNuevos: { conecta: [160000, 260000, 300000], sin: [100000, 200000, 240000] },
+  // Concurso nuevos (ingreso oct/nov/dic): metas según mes comercial. [UF, contratos o null, $ sin Conecta, $ con Conecta], de menor a mayor
+  nuevos: {
+    1: [[14, 4, 100000, 160000], [16, null, 200000, 260000], [20, null, 240000, 300000]],
+    2: [[17, 4, 100000, 160000], [19, null, 200000, 260000], [20, null, 240000, 300000]],
+    3: [[19, 5, 100000, 160000], [20, null, 200000, 260000]],
+  },
+  // Bono activación 1er mes (bases dic 2026): $ por UF sustentable; $7.000 si el contrato tiene PA o es renta tope
+  activacionUF: 4000, activacionUFPA: 7000,
   bonoHombres: [[12, 0.45], [10, 0.4], [8, 0.35], [6, 0.3], [4, 0.25], [3, 0.05]],
   bonoRentasAltas: [[12, 0.35], [10, 0.3], [8, 0.25], [6, 0.2], [4, 0.1]],
   bonoPA: [[1.2, 150000], [0.85, 120000], [0.65, 90000], [0.55, 70000], [0.45, 40000], [0.35, 20000]],
   topeConcurso: 1000000,
   // Descuentos legales 2026
-  afp: 0.1144, salud: 0.07, topeImponibleUF: 90, utm: 72802,
+  afp: 0.1144, salud: 0.07, cesantia: 0.006, topeImponibleUF: 90, utm: 72802,
+  feriadosFijos: ["01-01", "05-01", "05-21", "07-16", "08-15", "09-18", "09-19", "11-01", "12-08", "12-25"],
 };
 
 const $ = (s) => document.querySelector(s);
@@ -184,6 +197,15 @@ document.querySelectorAll(".seg").forEach((g) => g.addEventListener("click", (e)
 document.querySelectorAll("input, select").forEach((i) => i.addEventListener("input", calcular));
 
 $("#uf").value = R.ufDefecto; $("#base").value = R.sueldoBase; $("#grat").value = R.gratificacion;
+(function diasDelMes() {
+  const h = new Date(), y = h.getFullYear(), m = h.getMonth(); let hab = 0, df = 0;
+  for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
+    const f = new Date(y, m, d), w = f.getDay(), k = String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+    const fer = R.feriadosFijos.includes(k);
+    if (w === 0 || (fer && w !== 6)) df++; else if (w !== 6 && !fer) hab++;
+  }
+  $("#habiles").value = hab; $("#domfest").value = df;
+})();
 $("#ufFuente").textContent = "UF referencial. Si quieres, escribe el valor del día.";
 fetch("https://mindicador.cl/api/uf").then((r) => r.json()).then((d) => {
   const v = d && d.serie && d.serie[0] && d.serie[0].valor;
@@ -218,13 +240,16 @@ function calcular() {
   const base = num("#base"), grat = num("#grat");
   const colacion = num("#dias") * R.colacionDia;
   const movil = mes === 1 ? R.movilizacionMes1 : tramo(R.movilizacion, netas);
-  const conect = mes <= 3 ? (c > 0 ? 10000 : 0) : (c >= 7 ? 10000 : c >= 5 ? 5000 : 0);
+  const asistida = seg("#asistida") === "si";
+  const conect = mes <= 3 ? (c > 0 ? 10000 : 0) : (!asistida ? 0 : c >= 7 ? 10000 : c >= 5 ? 5000 : 0);
 
   // Variables
   const comUF = tramo(R.comision, c);
   const comision = comUF * UF;
   const tasa = tramo(R.tasa, Math.round(netas * 100) / 100);
-  const basePonderada = ((netas - ufpa) + R.pesoPA * ufpa) * factor * ratioSust;
+  // Según la cartola: toda la UF neta cuenta; las ventas de calidad (sustentables) se ponderan 1,05 / 1,15 / 1,30 y el resto 1,00
+  const segmento = c ? ratioSust * factor + (1 - ratioSust) * 1 : factor;
+  const basePonderada = ((netas - ufpa) + R.pesoPA * ufpa) * segmento;
   const premioValor = basePonderada * tasa * UF;
 
   // Concurso
@@ -241,10 +266,7 @@ function calcular() {
       let i = 0; for (let k = 1; k < 4; k++) if (netas >= m.uf[k] + add || c >= m.contratos[k]) i = k;
       premio = R.premiosAntiguos[P][i];
     } else if (categoria === "Nuevos" && pa >= 1) {
-      const m = R.metasNuevos;
-      if (netas >= m.uf[2]) premio = R.premiosNuevos[P][2];
-      else if (netas >= m.uf[1]) premio = R.premiosNuevos[P][1];
-      else if (netas >= m.uf[0] || c >= m.contratos1) premio = R.premiosNuevos[P][0];
+      for (const [u, ct, sin, con] of R.nuevos[mes]) if (netas >= u || (ct && c >= ct)) premio = conecta ? con : sin;
     }
   }
   const bHombres = premio * tramo(R.bonoHombres, hombres);
@@ -252,12 +274,16 @@ function calcular() {
   const bPA = pa >= 3 && penPA >= 0.5 ? tramo(R.bonoPA, ufpa) : 0;
   const concurso = Math.min(R.topeConcurso, premio + bHombres + bAltas + bPA) * (desarrollo ? 0.5 : 1);
 
-  const bruto = base + grat + colacion + movil + conect + comision + premioValor + concurso;
+  const activacion = mes === 1 ? netas * ratioSust * (c ? (pa / c) * R.activacionUFPA + (1 - pa / c) * R.activacionUF : 0) : 0;
+  const habiles = num("#habiles"), domfest = num("#domfest");
+  const semanaCorrida = habiles ? (comision + premioValor) / habiles * domfest : 0;
+  const bruto = base + grat + colacion + movil + conect + comision + premioValor + semanaCorrida + concurso + activacion;
   const imponible = bruto - colacion - movil;
   const tope = R.topeImponibleUF * UF;
   const afp = Math.min(imponible, tope) * R.afp, salud = Math.min(imponible, tope) * R.salud;
-  const imp = impuestoUnico(Math.max(0, imponible - afp - salud));
-  const liquido = bruto - afp - salud - imp;
+  const ces = Math.min(imponible, tope * 1.5) * R.cesantia;
+  const imp = impuestoUnico(Math.max(0, imponible - afp - salud - ces));
+  const liquido = bruto - afp - salud - ces - imp;
 
   $("#bruto").textContent = pesos(bruto);
   $("#liquido").textContent = pesos(liquido);
@@ -266,9 +292,11 @@ function calcular() {
     ["Sueldo base", base], ["Gratificación", grat],
     ["Comisión por contratos", comision, `${c} contrato${c === 1 ? "" : "s"} → ${uf(comUF)} UF`],
     ["Premio por valor", premioValor, netas ? `${uf(netas)} UF netas → tasa ${uf(tasa, 3)}` : ""],
+    ["Semana corrida", semanaCorrida, habiles ? `${domfest} domingos y festivos / ${habiles} días hábiles` : ""],
     ["Movilización", movil], ["Colación", colacion], ["Conectividad", conect],
     ["Concurso del mes", concurso, c ? `Categoría: ${categoria}${premio ? "" : " · sin premio todavía"}${desarrollo ? " · 50% por plan de desarrollo" : ""}` : ""],
-    ["Descuentos legales (aprox.)", -(afp + salud + imp)],
+    ...(mes === 1 ? [["Bono activación 1er mes", activacion, "Si está vigente: $4.000 por UF sustentable ($7.000 con PA o renta tope)"]] : []),
+    ["Descuentos legales (aprox.)", -(afp + salud + ces + imp)],
   ];
   $("#detalle").innerHTML = filas.map(([t, v, s]) => `<tr><td>${t}</td><td>${v < 0 ? "−" + pesos(-v) : pesos(v)}</td></tr>${s ? `<tr class="sub"><td colspan="2">${s}</td></tr>` : ""}`).join("");
 
@@ -290,13 +318,15 @@ function calcular() {
     if (k > 0) metas.push({ t: "Concurso (antiguos)", d: `Siguiente escalón: ${m.uf[k] + add} UF o ${m.contratos[k]} contratos → ${pesos(R.premiosAntiguos[P][k])}`, p: Math.max(netas / (m.uf[k] + add), c / m.contratos[k]) });
     else if (k === -1) metas.push({ t: "Concurso (antiguos)", d: "Premio máximo del concurso 🎉", p: 1 });
   } else if (categoria === "Nuevos") {
-    const m = R.metasNuevos;
-    if (pa < 1) metas.push({ t: "Concurso (nuevos)", d: "Necesitas al menos 1 contrato con seguro (PA) para entrar al concurso", p: 0 });
-    else { const k = m.uf.findIndex((u) => netas < u); if (k >= 0) metas.push({ t: "Concurso (nuevos)", d: `Siguiente escalón: ${m.uf[k]} UF → ${pesos(R.premiosNuevos[P][k])}`, p: netas / m.uf[k] }); }
+    if (pa < 1) metas.push({ t: "Concurso (nuevas)", d: "Necesitas al menos 1 contrato con seguro (PA) para entrar al concurso", p: 0 });
+    else { const sig = R.nuevos[mes].find(([u, ct]) => !(netas >= u || (ct && c >= ct))); if (sig) metas.push({ t: "Concurso (nuevas)", d: `Siguiente escalón: ${sig[0]} UF${sig[1] ? ` o ${sig[1]} contratos` : ""} → ${pesos(conecta ? sig[3] : sig[2])}`, p: Math.max(netas / sig[0], sig[1] ? c / sig[1] : 0) }); else metas.push({ t: "Concurso (nuevas)", d: "Premio máximo del concurso 🎉", p: 1 }); }
   } else if (c) {
     metas.push({ t: "Concurso", d: `Para entrar como antigua: 75% sustentables, 3 contratos con PA y ${metaMinAnt} UF o 5 contratos`, p: Math.min(pa / 3, Math.max(netas / metaMinAnt, c / 5)) });
   }
-  if (!conecta && premio) metas.push({ t: "Conecta", d: `Si cumples Conecta, tu premio del concurso sube de ${pesos(premio)} a ${pesos(categoria === "Antiguos" ? R.premiosAntiguos.conecta[R.premiosAntiguos.sin.indexOf(premio)] : R.premiosNuevos.conecta[R.premiosNuevos.sin.indexOf(premio)])}`, p: 0.5 });
+  if (!conecta && premio) {
+    const con = categoria === "Antiguos" ? R.premiosAntiguos.conecta[R.premiosAntiguos.sin.indexOf(premio)] : (R.nuevos[mes].find((t) => t[2] === premio) || [])[3];
+    if (con) metas.push({ t: "Conecta", d: `Si cumples Conecta, tu premio del concurso sube de ${pesos(premio)} a ${pesos(con)}`, p: 0.5 });
+  }
   $("#metas").innerHTML = metas.map((m) => `<div class="meta"><div class="t">${m.t}</div><div class="d">${m.d}</div><div class="barra"><i style="width:${Math.max(3, Math.min(100, m.p * 100))}%"></i></div></div>`).join("");
 }
 calcular();
